@@ -1,3 +1,3 @@
-Auxiliar na análise da causa raiz
-Instrumentar código para observabilidade
-Otimizar aplicações usando os serviços e os recursos da AWS
+# 1. Auxiliar na análise da causa raiz
+# 2. Instrumentar código para observabilidade
+# 3. Otimizar aplicações usando os serviços e os recursos da AWS
