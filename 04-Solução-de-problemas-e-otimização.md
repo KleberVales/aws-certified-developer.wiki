@@ -20,3 +20,13 @@
 ## 2.8 Readiness probes and application health checks
 
 # 3. Otimizar aplicações usando os serviços e os recursos da AWS
+
+## 3.1 Define concurrency
+## 3.2 Define application performance
+## 3.3 Determine the minimum memory and computing power of an application
+## 3.4 Use subscription filtering policies to optimize the messaging system
+## 3.5 Cache content based on request headers
+## 3.6 Application-level caching to improve performance
+## 3.7 Optimize application resource usage
+## 3.8 Analyze application performance issues
+## 3.9 Use application logs to identify performance bottlenecks
