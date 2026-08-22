@@ -21,3 +21,10 @@
 
 # 3. Manage sensitive data in application code
 
+## 3.1 Data classification
+## 3.2 Encrypting environment variables containing sensitive data
+## 3.3 Secret management services to protect sensitive data
+## 3.4 Clean sensitive data
+## 3.5 Application-level data cleansing and masking
+## 3.6 Data access patterns for multi-tenant applications
+
