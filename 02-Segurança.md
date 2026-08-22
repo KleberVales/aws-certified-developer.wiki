@@ -11,4 +11,13 @@
 
 # 2. Implement encryption using AWS services
 
+## 2.1 Defining encryption at rest and in transit
+## 2.2 Certificate management
+## 2.3 Differences between client-side encryption and server-side encryption
+## 2.4 Encryption keys for encrypting or decrypting data
+## 2.5 SSH certificates and keys for development purposes
+## 2.6 Encryption beyond account limits
+## 2.7 Enable and disable the toggle switch
+
 # 3. Manage sensitive data in application code
+
