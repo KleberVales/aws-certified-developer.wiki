@@ -26,4 +26,14 @@
 
 # 3. Use data stores in application development
 
+## 3.1 High cardinality partition keys for balanced partition access
+## 3.2 diferenças entre as operações de consulta e varredura
+## 3.3 Database consistency models
+## 3.4 Defining Amazon DynamoDB keys and indexing
+## 3.5 Serializing and deserializing data to provide persistence to a data store
+## 3.6 Use, manage, and maintain data stores
+## 3.7 Manage data lifecycles
+## 3.8 Data caching services
+## 3.9 Specialized data storage based on access patterns
+
 
