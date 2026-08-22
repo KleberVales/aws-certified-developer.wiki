@@ -15,4 +15,15 @@
 ## 1.13 Resilient application code for integrations with third-party services.
 
 # 2. Develop code for AWS Lambda
+
+## 2.1 Accessing private resources in VPCs using Lambda code
+## 2.2 Configuring Lambda functions by defining variables and environment parameters
+## 2.3 Processing the lifecycle of events and errors using code
+## 2.4 Write and run test code using AWS tools and services
+## 2.5 Integrate Lambda functions with AWS services
+## 2.6 Tuning Lambda functions for optimal performance
+## 2.7 Use Lambda functions to process and transform data in near real-time
+
 # 3. Use data stores in application development
+
+
