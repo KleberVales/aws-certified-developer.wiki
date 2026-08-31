@@ -1,4 +1,4 @@
-# 1. Preparar artefatos de aplicações para serem implantados na AWS
+# 1. Prepare application artifacts for deployment on AWS
 
 ## 1.1 Manage code module dependencies
 ## 1.2 Organize files and a directory structure for application deployment
@@ -6,7 +6,7 @@
 ## 1.4 Application requirements for resources
 ## 1.5 Application configurations for specific environments
 
-# 2. Testar aplicações em ambientes de desenvolvimento
+# 2. Testing applications in development environments
 
 ## 2.1 Testing deployed code using AWS tools and services
 ## 2.2 Integration testing and simulating APIs for external dependencies
@@ -14,7 +14,7 @@
 ## 2.4 Application stack updates in existing environments
 ## 2.5 Testing event-driven applications
 
-# 3. Automatizar testes de implantação
+# 3. Automate deployment tests
 
 ## 3.1 Application testing events
 ## 3.2 Deploy API resources across multiple environments
@@ -23,7 +23,7 @@
 ## 3.5 Manage environments across individual AWS services
 ## 3.6 Amazon Q Developer to generate automated tests
 
-# 4. Implantar o código usando os serviços de integração contínua e entrega contínua (CI/CD) da AWS
+# 4. Deploy the code using AWS Continuous Integration and Continuous Delivery (CI/CD) services
 
 ## 4.1 Lambda deployment package options
 ## 4.2 API Gateway stages and custom domains
