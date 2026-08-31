@@ -1,4 +1,4 @@
-# 1. Auxiliar na análise da causa raiz
+# 1. Assist in root cause analysis
 
 ## 1.1 Debug code to identify defects
 ## 1.2 Application metrics, logs, and traces
@@ -8,7 +8,7 @@
 ## 1.6 Troubleshoot deployment failures using service output logs
 ## 1.7 Debug service integration issues in applications
 
-# 2. Instrumentar código para observabilidade
+# 2. Instrument code for observability
 
 ## 2.1 Differences between logging, monitoring, and observability
 ## 2.2 Logging strategy
@@ -19,7 +19,7 @@
 ## 2.7 Structured logging for application events and user actions
 ## 2.8 Readiness probes and application health checks
 
-# 3. Otimizar aplicações usando os serviços e os recursos da AWS
+# 3. Optimize applications using AWS services and resources
 
 ## 3.1 Define concurrency
 ## 3.2 Define application performance
