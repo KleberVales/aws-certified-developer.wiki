@@ -207,6 +207,89 @@ It's a common misconception that stateless architectures have no state at all. I
 
 
 ## 1.3 Tightly coupled and loosely coupled components
+
+### Why This Matters
+
+Coupling describes how much one component depends on the internal details, availability, or timing of another. The exam expects you to recognize tightly coupled designs, understand why they're risky at scale, and know which AWS services decouple components.
+
+---
+
+### Tightly Coupled Components
+
+**Definition:** Components are directly dependent on each other — usually through direct, synchronous calls — such that a change or failure in one component directly and immediately affects the other.
+
+- **Characteristics:**
+  - Direct API calls or function calls between components.
+  - Components often need to know each other's location/endpoint and be available at the same time.
+  - Failure or slowness in one component cascades to others.
+- **Pros:**
+  - Simpler to reason about for small systems (direct call, direct response).
+  - Lower latency for simple request/response.
+- **Cons:**
+  - **Cascading failures** — if Service B goes down, Service A fails too.
+  - Harder to scale components independently.
+  - Harder to deploy/update one component without affecting others.
+  - Tight temporal coupling — both components must be up and healthy at the same time.
+- **Example:** A web server calling another service synchronously via HTTP and blocking until it responds, with no retry/circuit breaker/queue in between.
+
+---
+
+### Loosely Coupled Components
+
+**Definition:** Components interact through well-defined interfaces or intermediaries (queues, event buses, APIs) without needing direct knowledge of each other's internal implementation, location, or availability at the exact same moment.
+
+- **Characteristics:**
+  - Communication often goes through a **buffer/intermediary** (queue, topic, event bus) rather than direct calls.
+  - Components can be updated, scaled, or replaced independently.
+  - Failure in one component doesn't necessarily bring down others (it may only cause delayed processing).
+- **Pros:**
+  - Improved fault tolerance and resilience.
+  - Independent scaling of producers and consumers.
+  - Easier to deploy changes to one component without breaking others.
+  - Enables asynchronous processing and load leveling.
+- **Cons:**
+  - More operational complexity (extra infrastructure: queues, event buses).
+  - Eventual consistency — the receiving side may process a bit later, not instantly.
+  - Harder to trace a single request across components (needs tools like X-Ray).
+
+---
+
+### Key AWS Services That Enable Loose Coupling
+
+| Service | Role |
+|---|---|
+| **SQS** | Buffers messages between producer and consumer; consumer pulls messages at its own pace. |
+| **SNS** | Pub/Sub — one message fanned out to multiple independent subscribers. |
+| **EventBridge** | Central event bus for routing events between decoupled producers and consumers, including third-party SaaS. |
+| **Kinesis** | Streams data to multiple independent consumers, each processing at its own pace. |
+| **Step Functions** | Orchestrates independent components/services as workflow steps, tracking state centrally rather than components calling each other directly. |
+| **Application Load Balancer (ALB)** | Decouples clients from specific backend instances — clients only know the load balancer's endpoint. |
+| **API Gateway** | Decouples clients from backend implementation (Lambda, EC2, container) behind a stable API contract. |
+
+---
+
+### Patterns for Reducing Tight Coupling
+
+- **Queue-based load leveling** — put an SQS queue between a producer and a slower consumer, so spikes in traffic don't overwhelm the consumer or cause failures. The producer doesn't need the consumer to be immediately available.
+- **Publish/Subscribe (fan-out)** — use SNS (or EventBridge) so a producer publishes once and multiple independent consumers each get a copy, without the producer knowing who's listening.
+- **Circuit breaker pattern** — when a dependent service starts failing, stop calling it directly for a period and fail fast/fallback, preventing cascading failures (often implemented in application code, sometimes paired with App Mesh).
+- **Dead-letter queues (DLQ)** — isolate/reprocess failed messages instead of blocking the whole pipeline, preserving loose coupling even during partial failures.
+- **Service discovery** — instead of hardcoding an IP/endpoint, use something like AWS Cloud Map or ALB DNS names so components can find each other dynamically without a rebuild.
+
+---
+
+### Comparison Table
+
+| Aspect | Tightly Coupled | Loosely Coupled |
+|---|---|---|
+| Communication | Direct, synchronous calls | Via queue/event bus/API, often asynchronous |
+| Failure impact | Cascading failures | Isolated, contained failures |
+| Scaling | Must scale together | Can scale independently |
+| Deployment | Coordinated deployments needed | Independent deployments |
+| Latency | Lower (direct call) | Slightly higher (extra hop through intermediary) |
+| Example AWS setup | EC2 calling another EC2 directly via HTTP with no queue | Producer → SQS → Consumer, or Producer → SNS → multiple subscribers |
+
+
 ## 1.4 Synchronous and asynchronous patterns
 ## 1.5 Creating fault-tolerant and resilient applications in a programming language
 ## 1.6 Create, extend, and maintain APIs
