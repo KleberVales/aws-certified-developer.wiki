@@ -12,7 +12,7 @@
 ## 1.10 Manage streaming data using AWS services
 ## 1.11 Amazon Q Developer
 ## 1.12 Amazon EventBridge
-## 1.13 Resilient application code for integrations with third-party services.
+## 1.13 Resilient application code for integrations with third-party services
 
 # 2. Develop code for AWS Lambda
 
@@ -291,6 +291,100 @@ Coupling describes how much one component depends on the internal details, avail
 
 
 ## 1.4 Synchronous and asynchronous patterns
+
+### Why This Matters
+Choosing between synchronous and asynchronous communication affects latency, scalability, resilience, and user experience. The exam tests whether you can pick the right pattern for a scenario and know which AWS services support each.
+
+---
+
+### Synchronous Patterns
+
+**Definition:** The caller sends a request and blocks/waits until it receives a response before continuing.
+
+- **Characteristics:**
+  - Immediate response required.
+  - Caller and callee must both be available at the same time.
+  - Simple request → response model.
+- **Pros:**
+  - Simple to implement and reason about.
+  - Immediate feedback to the caller (success/failure known right away).
+  - Natural fit when the caller genuinely needs the result before proceeding.
+- **Cons:**
+  - Caller is blocked while waiting — can hurt performance/UX under latency or failure.
+  - Tightly coupled in time — both sides must be healthy and available simultaneously.
+  - Failures propagate immediately to the caller; no natural buffering for spikes.
+- **AWS examples:**
+  - **API Gateway (REST/HTTP API) → Lambda**, returning a response directly to the client.
+  - **ALB → EC2/ECS**, standard HTTP request/response.
+  - **RDS queries** — the application waits for the database to return results.
+  - **Direct SDK calls**, e.g., `dynamodb.getItem()` waiting for a response.
+
+---
+
+### Asynchronous Patterns
+
+**Definition:** The caller sends a request/message and continues without waiting for the work to complete. Processing happens independently, often via a queue, event, or workflow, and results (if needed) are delivered later.
+
+- **Characteristics:**
+  - Caller doesn't block; it can immediately move on or acknowledge receipt.
+  - Often involves an intermediary (queue, event bus, stream) between producer and consumer.
+  - Consumer(s) process at their own pace.
+- **Pros:**
+  - Improves responsiveness for the caller (fast acknowledgment).
+  - Naturally buffers load spikes (via queues).
+  - Enables retries, fan-out, and independent scaling of consumers.
+  - Better fault isolation — a slow/failing downstream service doesn't block the caller.
+- **Cons:**
+  - More complex to design and monitor (need to track eventual completion/status).
+  - Eventual consistency — results aren't immediate.
+  - Requires additional infrastructure (queues, event buses, state tracking).
+- **AWS examples:**
+  - **SQS** — producer enqueues a message and returns immediately; consumer(s) process later.
+  - **SNS** — publisher sends a notification and moves on; subscribers process independently.
+  - **EventBridge** — event published, multiple targets triggered without the publisher waiting on them.
+  - **Lambda asynchronous invocation** (e.g., triggered by S3 events) — the invoker doesn't wait for the function to finish.
+  - **Step Functions** — orchestrates long-running, multi-step workflows without the caller blocking on the entire process.
+  - **Kinesis Data Streams** — producers push records; consumers process independently and can replay data.
+
+---
+
+### Lambda Invocation Types (Commonly Tested)
+
+| Invocation Type | Behavior | Example Trigger |
+|---|---|---|
+| **Synchronous** | Caller waits for the function to complete and return a response. | API Gateway, ALB |
+| **Asynchronous** | Caller gets an immediate acknowledgment; Lambda processes the event separately, with built-in retries. | S3 events, SNS, EventBridge |
+| **Event source mapping (poll-based)** | Lambda service polls a source and invokes the function with batches of records. | SQS, Kinesis, DynamoDB Streams |
+
+- **Asynchronous invocations** automatically retry (by default twice, on failure) and can be configured with a **Dead-Letter Queue (DLQ)** or **on-failure destination** (SQS, SNS, another Lambda, or EventBridge) to capture failed events.
+
+---
+
+### Choosing Between Sync and Async — Exam Scenarios
+
+| Scenario Clue | Likely Pattern |
+|---|---|
+| "The user needs an immediate response/result" | Synchronous |
+| "The operation may take a long time to complete" | Asynchronous |
+| "We need to smooth out traffic spikes" | Asynchronous (queue-based load leveling) |
+| "Multiple systems need to react to the same event independently" | Asynchronous (pub/sub via SNS/EventBridge) |
+| "The client shouldn't be blocked waiting on a slow downstream dependency" | Asynchronous |
+| "A simple lookup / CRUD operation via API" | Synchronous |
+
+---
+
+### Combining Both: The "Sync Front, Async Back" Pattern
+
+A very common real-world and exam pattern: the client-facing layer is **synchronous** (returns quickly, e.g., "request accepted"), while the actual heavy work happens **asynchronously** behind the scenes.
+
+**Example flow:**
+1. Client calls **API Gateway** synchronously.
+2. API Gateway/Lambda validates the request and pushes a message to **SQS**, then immediately returns a `202 Accepted` response to the client.
+3. A separate **Lambda (or ECS worker)** consumes from SQS and does the actual processing asynchronously.
+4. The client can poll a status endpoint or receive a notification (e.g., via WebSocket, SNS, or email) when the async work finishes.
+
+This pattern keeps the API responsive while still handling long-running or bursty work reliably.
+
 ## 1.5 Creating fault-tolerant and resilient applications in a programming language
 ## 1.6 Create, extend, and maintain APIs
 ## 1.7 Unit tests in development environments
