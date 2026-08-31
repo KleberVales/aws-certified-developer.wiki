@@ -386,6 +386,99 @@ A very common real-world and exam pattern: the client-facing layer is **synchron
 This pattern keeps the API responsive while still handling long-running or bursty work reliably.
 
 ## 1.5 Creating fault-tolerant and resilient applications in a programming language
+
+### Why This Matters
+AWS resources fail — instances get replaced, network calls time out, throttling happens under load. The exam tests whether you know the coding techniques and AWS SDK features that make application code resilient to these failures, not just which services to use.
+
+---
+
+### Core Concepts
+
+- **Fault tolerance:** the system continues operating correctly (possibly in a degraded way) even when a component fails.
+- **Resilience:** the system's ability to recover quickly from failure and return to normal operation.
+- **Availability vs. fault tolerance:** high availability aims to minimize downtime; fault tolerance aims for *zero* disruption despite failures — fault-tolerant systems are a stronger guarantee, usually at higher cost/complexity.
+
+---
+
+### Retry Logic
+
+**Why:** Transient failures (network blips, throttling, brief service unavailability) often succeed if retried.
+
+- **Exponential backoff:** increase the wait time between retries exponentially (e.g., 1s, 2s, 4s, 8s) to avoid overwhelming a struggling service.
+- **Jitter:** add randomness to backoff intervals so many clients retrying at once don't all hit the service at the same moment ("thundering herd").
+- **AWS SDKs implement this automatically** — the AWS SDK (boto3, SDK for JavaScript, Java, etc.) has built-in retry logic with exponential backoff and jitter for throttling and transient errors (e.g., boto3's `retries` config with `mode='standard'` or `'adaptive'`).
+
+**Example (Python/boto3):**
+```python
+import boto3
+from botocore.config import Config
+
+config = Config(
+    retries={
+        "max_attempts": 5,
+        "mode": "adaptive"  # adjusts retry rate based on throttling feedback
+    }
+)
+
+client = boto3.client("dynamodb", config=config)
+```
+
+- **Idempotency matters for retries** — if a retried operation isn't idempotent, retries can cause duplicate side effects (e.g., double-charging a customer). Use idempotency tokens where supported (e.g., `ClientRequestToken` in Step Functions, EC2 `RunInstances` `ClientToken`).
+
+---
+
+### Circuit Breaker Pattern
+
+**Why:** Prevents an application from repeatedly calling a dependency that is known to be failing, which wastes resources and can worsen the downstream failure.
+
+- **States:** Closed (normal calls flow) → Open (calls fail fast without hitting the dependency) → Half-Open (a few test calls allowed to check if the dependency recovered).
+- Not a built-in AWS service — typically implemented in application code or via a library/service mesh (e.g., resilience libraries, or **App Mesh** with Envoy).
+
+---
+
+### Timeouts
+
+- Always set explicit timeouts on network calls (SDK calls, HTTP requests, database queries) — never rely on defaults that could hang indefinitely.
+- Prevents one slow dependency from exhausting thread/connection pools and cascading into a full application failure.
+
+---
+
+### Graceful Degradation / Fallbacks
+
+- When a dependency fails, provide a reduced but functional experience rather than a hard failure.
+- Example: if a recommendation service is down, show a default/generic list instead of failing the whole page load.
+- Can be paired with caching (e.g., **ElastiCache**) to serve stale-but-available data when the live source is unavailable.
+
+---
+
+### Dead-Letter Queues (DLQs) and Failure Destinations
+
+- Capture messages/events that repeatedly fail processing instead of losing them or blocking the queue/stream.
+- **SQS DLQ** — configure a `redrivePolicy` with `maxReceiveCount`; after that many failed processing attempts, the message moves to the DLQ for later inspection/reprocessing.
+- **Lambda destinations** — configure `OnFailure` destinations (SQS, SNS, another Lambda, EventBridge) for asynchronous invocations.
+
+---
+
+### Bulkhead Pattern
+
+- Isolate resources (thread pools, connections) per dependency so that if one dependency is slow/failing, it doesn't exhaust resources needed by other parts of the system.
+- Conceptually similar to compartments in a ship's hull — a failure in one compartment doesn't sink the whole ship.
+
+---
+
+### Health Checks and Self-Healing
+
+- **ALB / Auto Scaling Group health checks** — automatically detect and replace unhealthy instances.
+- Application code should expose a **health check endpoint** that accurately reflects readiness (not just "process is running," but "dependencies are reachable").
+- **ECS/EKS** — container orchestrators restart failed tasks/pods automatically based on health check results.
+
+---
+
+### Multi-AZ / Multi-Region Resilience (Application-Level Considerations)
+
+- Application code should not hardcode a single AZ/endpoint — use **DNS names, load balancers, and SDK region/endpoint configuration** so failover is possible.
+- For critical workloads, design application logic to handle **failover to a secondary region** (e.g., using Route 53 health checks and failover routing), including handling potential data lag/replication delay.
+
 ## 1.6 Create, extend, and maintain APIs
 ## 1.7 Unit tests in development environments
 ## 1.8 Code to use messaging system services
