@@ -46,7 +46,7 @@
 
 ## 1.1 Architectural patterns
 
-## Why This Matters
+### Why This Matters
 Architectural patterns are reusable solutions to common design problems when building cloud applications. The AWS Developer exam expects you to recognize which pattern fits a given scenario and know the AWS services that implement it.
 
 ---
