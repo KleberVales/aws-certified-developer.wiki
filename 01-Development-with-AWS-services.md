@@ -480,7 +480,196 @@ client = boto3.client("dynamodb", config=config)
 - For critical workloads, design application logic to handle **failover to a secondary region** (e.g., using Route 53 health checks and failover routing), including handling potential data lag/replication delay.
 
 ## 1.6 Create, extend, and maintain APIs
+
+### Why This Matters
+
+Most AWS applications expose functionality through APIs. The exam expects you to know how to build APIs with **API Gateway**, choose the right API type, version and evolve APIs without breaking clients, and secure/manage them properly.
+
+---
+
+### Amazon API Gateway — API Types
+
+| Type | Description | Use Case |
+|---|---|---|
+| **REST API** | Full-featured API Gateway with request/response transformations, API keys, usage plans, caching. | Complex APIs needing fine-grained control, request validation, or legacy integration mapping. |
+| **HTTP API** | Lighter-weight, lower-latency, lower-cost alternative to REST APIs. | Simple proxy integrations (e.g., straight to Lambda), when advanced REST features aren't needed. |
+| **WebSocket API** | Enables two-way, persistent client-server communication. | Chat apps, real-time dashboards, live notifications. |
+
+- **Exam tip:** HTTP APIs are cheaper and faster but support fewer features than REST APIs (e.g., no built-in usage plans/API keys, limited request transformation) — know when each is appropriate.
+
+---
+
+### Building and Extending APIs
+
+- **Resources and methods:** APIs are structured as resources (paths) with HTTP methods (GET, POST, PUT, DELETE, etc.) mapped to backend integrations (Lambda, HTTP endpoint, AWS service, mock).
+- **Integration types:**
+  - **Lambda proxy integration** — API Gateway passes the entire request to Lambda and returns Lambda's response directly; simplest and most common.
+  - **Lambda custom integration** — API Gateway maps/transforms the request/response using mapping templates (VTL) — more control, more complexity.
+  - **HTTP integration** — proxies to an existing HTTP endpoint (e.g., an ALB-fronted service).
+  - **AWS service integration** — calls an AWS service API directly (e.g., putting a message straight into SQS or Kinesis) without a Lambda in between.
+  - **Mock integration** — returns a static/mock response, useful for testing/prototyping before backend is ready.
+- **Extending an API:** add new resources/methods/paths for new functionality without necessarily changing existing ones — this is the safest way to extend without breaking clients.
+
+---
+
+### API Versioning Strategies
+
+Extending an API safely over time requires a clear versioning approach:
+
+| Strategy | Example | Notes |
+|---|---|---|
+| **URI versioning** | `/v1/orders`, `/v2/orders` | Simple, explicit, easy for clients to understand. Common with API Gateway stages. |
+| **Header versioning** | `Accept: application/vnd.myapi.v2+json` | Keeps URLs clean; requires clients to set headers correctly. |
+| **Query parameter versioning** | `/orders?version=2` | Simple but less RESTful/clean. |
+| **Stage-based versioning (API Gateway specific)** | `dev`, `test`, `prod` stages, each potentially pointing to different Lambda aliases/versions | Useful for deployment lifecycle management, not just API version semantics. |
+
+- **Backward-compatible changes** (adding optional fields, adding new endpoints) generally don't require a new version.
+- **Breaking changes** (removing/renaming fields, changing required parameters, changing response structure) generally require a new version so existing clients aren't broken.
+
+---
+
+### Deployment and Stages
+
+- **Stages** in API Gateway represent different deployment environments (e.g., `dev`, `staging`, `prod`), each with its own configuration, throttling settings, and stage variables.
+- **Stage variables** act like environment variables for a stage — e.g., pointing a stage to a specific Lambda alias, allowing the same API definition to route to different backend versions per stage.
+- **Canary deployments** — API Gateway supports shifting a percentage of traffic to a new deployment before fully cutting over, useful for safely rolling out API changes.
+- **Lambda aliases + versions** pair naturally with API Gateway stages/canary deployments to control which backend code version handles traffic.
+
+---
+
+### Securing APIs
+
+| Mechanism | Purpose |
+|---|---|
+| **IAM authorization** | Restrict API access to specific IAM users/roles (SigV4-signed requests). |
+| **Cognito User Pools authorizer** | Authenticate end users via Cognito-issued JWT tokens. |
+| **Lambda authorizer (custom)** | Custom logic to validate tokens/credentials (e.g., third-party OAuth tokens) and return an IAM policy. |
+| **API keys + usage plans** | Identify and throttle/rate-limit individual clients (not for strong authentication — used more for usage tracking/throttling). |
+| **Resource policies** | Control which AWS accounts/VPCs/IPs can invoke the API. |
+| **WAF (AWS WAF) integration** | Protect against common web exploits (SQL injection, XSS) and enable rate-based rules. |
+
+---
+
+### Throttling and Quotas
+
+- **Account-level and API/stage-level throttling** — API Gateway enforces request rate limits (requests per second) and burst limits (token bucket algorithm) to protect backend services.
+- **Usage plans** — associate API keys with specific throttle and quota limits (e.g., 1,000 requests/day per client) for tiered access (free vs. paid customers).
+- Returning **HTTP 429 (Too Many Requests)** when limits are exceeded — client code should implement backoff/retry logic in response.
+
+---
+
+### Monitoring and Maintaining APIs
+
+- **CloudWatch metrics** — API Gateway automatically emits metrics like `Count`, `4XXError`, `5XXError`, `Latency`, `IntegrationLatency`.
+- **CloudWatch Logs / access logging** — configure detailed execution logs and access logs for troubleshooting and auditing.
+- **X-Ray tracing** — enable to trace a request through API Gateway into Lambda/downstream services for latency/error diagnosis.
+- **API Gateway caching** — cache responses at the stage level to reduce backend load and improve latency for frequently requested, slow-changing data.
+
+---
+
+### Request Validation and Transformation
+
+- **Request validation** — API Gateway can validate incoming requests (required parameters, body schema) before they even reach the backend, reducing unnecessary invocations for malformed requests.
+- **Mapping templates (VTL)** — transform request/response payloads between the client format and the backend's expected format, useful when integrating with legacy backends or AWS service integrations.
+
+
 ## 1.7 Unit tests in development environments
+
+### Why This Matters
+The exam expects you to know how to test AWS-integrated code locally/in dev without incurring cost, hitting real production resources, or requiring full cloud deployment for every test cycle — including mocking AWS services and using local emulation tools.
+
+---
+
+### Why Unit Testing AWS Code Is Different
+
+- Application code often calls AWS SDKs (boto3, AWS SDK for JS/Java/etc.) which make real network calls to AWS services.
+- Running unit tests against real AWS resources is slow, costly, and can have side effects (creating/deleting real data).
+- **Goal:** isolate the code under test from actual AWS infrastructure using mocking, stubbing, or local emulation.
+
+---
+
+### Mocking AWS SDK Calls
+
+#### Python (boto3) — `unittest.mock` / `moto`
+
+- **`unittest.mock` / `Mock` / `patch`** — manually mock SDK client methods.
+```python
+from unittest.mock import patch, MagicMock
+
+@patch("boto3.client")
+def test_get_item(mock_boto_client):
+    mock_dynamodb = MagicMock()
+    mock_boto_client.return_value = mock_dynamodb
+    mock_dynamodb.get_item.return_value = {"Item": {"id": {"S": "123"}}}
+
+    result = my_function()
+    mock_dynamodb.get_item.assert_called_once()
+```
+
+- **`moto`** — a library that mocks AWS services at the SDK level, simulating real AWS behavior in-memory without any real calls or credentials.
+```python
+import boto3
+from moto import mock_aws
+
+@mock_aws
+def test_create_bucket():
+    s3 = boto3.client("s3", region_name="us-east-1")
+    s3.create_bucket(Bucket="test-bucket")
+    buckets = s3.list_buckets()["Buckets"]
+    assert len(buckets) == 1
+```
+
+- **Exam relevance:** know that mocking/stubbing SDK calls (rather than hitting real AWS endpoints) is the standard practice for **unit** tests; real AWS calls belong in **integration tests**, which are a separate concern (often run in a sandbox/dev account, not part of the unit test suite).
+
+#### Java — `AWS SDK Mock` and JUnit/Mockito
+- Use **Mockito** to mock AWS SDK client interfaces (e.g., `AmazonDynamoDB`, `AmazonS3`) and stub their return values, similar to the Python pattern above.
+
+#### JavaScript/Node.js — `aws-sdk-client-mock`
+- Provides mocking utilities for AWS SDK v3 clients, allowing you to stub specific commands (e.g., `GetItemCommand`) and assert calls without hitting real AWS.
+
+---
+
+### Local AWS Emulation Tools
+
+| Tool | Purpose |
+|---|---|
+| **AWS SAM CLI (`sam local`)** | Run and test Lambda functions and API Gateway locally, including `sam local invoke` (single invocation) and `sam local start-api` (local API Gateway emulation). |
+| **LocalStack** | Emulates many AWS services locally (S3, DynamoDB, SQS, SNS, Lambda, etc.) for integration-style testing without a real AWS account. |
+| **DynamoDB Local** | A downloadable version of DynamoDB that runs locally for development/testing without needing an AWS account or incurring cost. |
+| **AWS CDK / CloudFormation local synth & `cdk diff`** | While not unit test tools per se, they let you validate infrastructure-as-code changes before deployment. |
+
+- **SAM CLI** is especially exam-relevant: it lets you test Lambda functions locally in a Docker container that emulates the actual Lambda execution environment, catching runtime/environment issues before deployment.
+
+---
+
+### Unit Test Best Practices for AWS-Integrated Code
+
+- **Isolate business logic from AWS SDK calls** — structure code so the core logic can be tested independently of the SDK (e.g., dependency injection of the AWS client, or separating "handler" code from "logic" code).
+- **Test Lambda handlers directly** — since a Lambda handler is just a function `(event, context) -> response`, you can invoke it directly in a unit test with a sample event payload (no need to deploy).
+- **Use sample/test event payloads** — AWS SAM and the AWS Toolkit provide sample event templates (e.g., S3 put event, API Gateway proxy event, SQS event) to construct realistic test inputs.
+- **Test error handling paths** — simulate SDK exceptions (e.g., `ClientError`, throttling exceptions) to verify your retry/fallback logic (ties back to Topic 1.5).
+- **Keep unit tests fast and side-effect free** — no real network calls, no real AWS resources created/modified.
+
+---
+
+### Unit Tests vs. Integration Tests vs. End-to-End Tests (Exam Distinction)
+
+| Test Type | Scope | AWS Calls | Typical Tooling |
+|---|---|---|---|
+| **Unit test** | Single function/class in isolation | Mocked (moto, unittest.mock, Mockito) | Local test runner (pytest, JUnit, Jest) |
+| **Integration test** | Multiple components together, often with real or emulated AWS services | Real (sandbox account) or emulated (LocalStack) | SAM CLI, LocalStack, dev/test AWS account |
+| **End-to-end test** | Full deployed application, real infrastructure | Real, in a deployed environment | CI/CD pipeline running against a deployed stage |
+
+---
+
+### CI/CD Integration
+
+- Unit tests are typically run automatically as part of a **CodePipeline / CodeBuild** stage before deployment, ensuring code doesn't reach production if tests fail.
+- **CodeBuild `buildspec.yml`** commonly includes a phase to install dependencies and run the test suite (e.g., `pytest`, `npm test`, `mvn test`).
+- Fast, mocked unit tests are ideal for this stage since they don't require real AWS credentials or resources and run quickly.
+
+
+
 ## 1.8 Code to use messaging system services
 ## 1.9 Code that interacts with AWS services using AWS APIs and SDKs
 ## 1.10 Manage streaming data using AWS services
