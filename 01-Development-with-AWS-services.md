@@ -797,6 +797,151 @@ def lambda_handler(event, context):
 - Choose **Amazon MQ** over SQS/SNS when the requirement is compatibility with existing messaging protocols/clients rather than building new cloud-native messaging.
 
 ## 1.9 Code that interacts with AWS services using AWS APIs and SDKs
+
+### Definition
+
+Every AWS service can be controlled through a **REST-based control/data plane API**. The **AWS SDKs** (for Python, Java, JavaScript/TypeScript, .NET/C#, Go, etc.) are language-specific libraries that wrap these underlying APIs, handling request signing, serialization, retries, and pagination so developers can call AWS services programmatically instead of crafting raw HTTP requests. Writing application code that interacts with AWS services means using an SDK (or, less commonly, the raw API/CLI) to create, read, update, and delete AWS resources and data as part of the application's normal execution — for example, reading/writing to DynamoDB, uploading to S3, or invoking another Lambda function.
+
+---
+
+### 1. How AWS SDKs Work Under the Hood
+
+- Every SDK call is ultimately an HTTP(S) request to an AWS service endpoint, signed using **AWS Signature Version 4 (SigV4)** with the caller's credentials.
+- The SDK handles:
+  - **Authentication/signing** — using credentials from environment variables, shared credentials file, IAM role (EC2 instance profile, ECS task role, Lambda execution role), or SSO.
+  - **Serialization/deserialization** — converting native language objects to/from the service's expected request/response format (JSON, XML, etc. depending on the service).
+  - **Retries** — automatic retry with exponential backoff for throttling/transient errors (see Skill 1.1.5/1.1.13).
+  - **Pagination** — helper methods/paginators to iterate through large result sets across multiple pages.
+
+---
+
+### 2. Basic SDK Usage — Python (boto3) Examples
+
+### Creating a client vs. a resource (boto3-specific concept)
+```python
+import boto3
+
+# Low-level client - maps closely to the raw API
+s3_client = boto3.client("s3", region_name="us-east-1")
+
+# Higher-level resource - more Pythonic, object-oriented (not available for all services)
+s3_resource = boto3.resource("s3")
+```
+
+#### S3 — upload/download
+```python
+s3_client.upload_file("local_file.txt", "my-bucket", "uploads/local_file.txt")
+s3_client.download_file("my-bucket", "uploads/local_file.txt", "downloaded.txt")
+```
+
+#### DynamoDB — put/get item
+```python
+dynamodb = boto3.resource("dynamodb")
+table = dynamodb.Table("Orders")
+
+table.put_item(Item={"OrderId": "1001", "Status": "PENDING"})
+response = table.get_item(Key={"OrderId": "1001"})
+item = response.get("Item")
+```
+
+#### Lambda — invoking another function
+```python
+lambda_client = boto3.client("lambda")
+
+response = lambda_client.invoke(
+    FunctionName="process-order",
+    InvocationType="RequestResponse",  # synchronous
+    Payload=b'{"orderId": "1001"}'
+)
+```
+
+---
+
+### 3. Configuration: Credentials, Regions, and Config Objects
+
+- **Credential resolution order (typical):** explicit code parameters → environment variables → shared credentials file (`~/.aws/credentials`) → IAM role attached to the compute resource (EC2/ECS/Lambda) → SSO.
+- **Best practice:** never hardcode credentials in application code — rely on **IAM roles** attached to the compute environment (EC2 instance profile, ECS task role, Lambda execution role) wherever possible.
+- **Region configuration** — specify explicitly (`region_name="us-east-1"`) or rely on environment/config defaults; some services are region-specific, others (like IAM) are global.
+- **Custom configuration** — SDKs let you configure timeouts, retry behavior, and endpoints:
+```python
+from botocore.config import Config
+
+config = Config(
+    region_name="us-east-1",
+    retries={"max_attempts": 5, "mode": "standard"},
+    connect_timeout=5,
+    read_timeout=10
+)
+client = boto3.client("dynamodb", config=config)
+```
+
+---
+
+### 4. Pagination
+
+- Many "list"/"describe" API calls return paginated results (a `NextToken` or similar marker) because result sets can be very large.
+- SDKs provide **paginators** to simplify iterating through all pages:
+```python
+paginator = s3_client.get_paginator("list_objects_v2")
+for page in paginator.paginate(Bucket="my-bucket"):
+    for obj in page.get("Contents", []):
+        print(obj["Key"])
+```
+- **Exam relevance:** know that manually looping and checking for a `NextToken`/`Marker` is the "raw" approach, while paginators are the SDK-provided convenience for this.
+
+---
+
+### 5. Waiters
+
+- Some SDKs provide **waiters** — a helper that polls an API until a resource reaches a desired state (e.g., wait until an EC2 instance is running, or a CloudFormation stack completes).
+```python
+ec2_client = boto3.client("ec2")
+waiter = ec2_client.get_waiter("instance_running")
+waiter.wait(InstanceIds=["i-0123456789abcdef0"])
+```
+- Useful for scripts/automation code that needs to proceed only after an asynchronous AWS operation completes.
+
+---
+
+### 6. Error Handling with the SDK
+
+- AWS SDK calls raise/return service-specific exceptions (e.g., `botocore.exceptions.ClientError` in Python) containing an **error code** and **message** that application code should inspect to decide how to handle the failure.
+```python
+from botocore.exceptions import ClientError
+
+try:
+    table.get_item(Key={"OrderId": "1001"})
+except ClientError as e:
+    error_code = e.response["Error"]["Code"]
+    if error_code == "ProvisionedThroughputExceededException":
+        # handle throttling - retry with backoff
+        pass
+    else:
+        raise
+```
+- Ties directly into resilient coding practices (Skill 1.1.5) — distinguishing retryable errors (throttling, transient network issues) from non-retryable errors (validation errors, access denied).
+
+---
+
+### 7. AWS SDK vs. AWS CLI vs. Raw REST API
+
+| Approach | When to Use |
+|---|---|
+| **AWS SDK** | Inside application code, for programmatic interaction as part of business logic. |
+| **AWS CLI** | Scripting, automation, ad hoc administration, CI/CD pipeline steps. |
+| **Raw REST API (SigV4-signed HTTP)** | Rare — used when no SDK exists for a language/platform, or for very custom low-level tooling. |
+
+---
+
+### 8. IAM Permissions for SDK Calls
+
+- Every SDK call requires the caller's IAM identity to have permission for the corresponding API action (e.g., `dynamodb:GetItem`, `s3:PutObject`).
+- **Principle of least privilege** — grant only the specific actions/resources the application code actually needs, not broad wildcard permissions.
+- A common exam scenario: application code fails with an `AccessDenied`/`ClientError` despite correct code — the fix is usually an IAM policy adjustment, not a code change.
+
+
+
+
 ## 1.10 Manage streaming data using AWS services
 ## 1.11 Amazon Q Developer
 ## 1.12 Amazon EventBridge
