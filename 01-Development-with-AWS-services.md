@@ -1251,7 +1251,154 @@ def lambda_handler(event, context):
 
 
 
-## 1.13 Resilient application code for integrations with third-party services.
+## 1.13 Implement Resilient Application Code for Third-Party Service Integrations 
+
+### Definition
+
+A **third-party service integration** is any dependency your application code calls outside of AWS-managed services — external APIs, payment processors, SaaS platforms, partner systems — that you don't control and whose availability, latency, and behavior can't be guaranteed by AWS SLAs. Implementing **resilient application code** for these integrations means designing your code so that failures, slowness, or unavailability of the third-party service degrade gracefully instead of cascading into failures of your own application. This builds directly on general fault-tolerance concepts (Skill 1.1.5) but focuses specifically on the added risk of depending on systems entirely outside AWS's and your organization's control.
+
+---
+
+### 1. Why Third-Party Integrations Need Special Resilience Handling
+
+- **No control over availability** — you can't scale, patch, or fail over a third party's infrastructure; you can only control how your code reacts to it.
+- **Unpredictable latency and rate limits** — third-party APIs often enforce their own throttling/rate limits independent of AWS quotas, and may not follow AWS's conventions for signaling throttling.
+- **Inconsistent error handling/formats** — unlike AWS SDKs, third-party APIs may return inconsistent error codes, undocumented failure modes, or require custom parsing to determine if a failure is retryable.
+- **Network dependency** — calls typically cross the public internet (or a VPC endpoint/PrivateLink to a partner), introducing additional latency and potential points of failure compared to calling another AWS service.
+
+---
+
+### 2. Retry Logic for Third-Party Calls
+
+- **Exponential backoff with jitter** — same principle as AWS SDK retries (Skill 1.1.5): increase wait time between retries and add randomness to avoid synchronized retry storms across many client instances.
+```python
+import time
+import random
+import requests
+
+def call_third_party_api(payload, max_attempts=5):
+    for attempt in range(max_attempts):
+        try:
+            response = requests.post("https://api.partner.com/orders", json=payload, timeout=5)
+            response.raise_for_status()
+            return response.json()
+        except requests.exceptions.RequestException as e:
+            if attempt == max_attempts - 1:
+                raise
+            wait = (2 ** attempt) + random.uniform(0, 1)  # exponential backoff + jitter
+            time.sleep(wait)
+```
+- **Only retry retryable errors** — retry on timeouts, connection errors, and 5xx/429 responses; do **not** retry on 4xx client errors like 400 (bad request) or 401 (unauthorized), since retrying won't fix those and wastes resources/quota.
+- **Respect `Retry-After` headers** — many third-party APIs return a `Retry-After` header when throttling (HTTP 429); well-behaved client code should honor this instead of using a fixed backoff schedule.
+
+---
+
+### 3. Circuit Breaker Pattern
+
+- **Purpose:** stop calling a third-party service that is currently failing, to avoid wasting resources, increasing latency for your users, and worsening the downstream outage.
+- **States:**
+  - **Closed** — normal operation, requests flow through.
+  - **Open** — after failures exceed a threshold, the circuit "trips"; calls fail immediately (fast-fail) without hitting the third party.
+  - **Half-Open** — after a cooldown period, a limited number of test requests are allowed through to check if the service has recovered.
+- **Conceptual implementation:**
+```python
+class CircuitBreaker:
+    def __init__(self, failure_threshold=5, reset_timeout=30):
+        self.failure_count = 0
+        self.failure_threshold = failure_threshold
+        self.reset_timeout = reset_timeout
+        self.state = "CLOSED"
+        self.opened_at = None
+
+    def call(self, func, *args, **kwargs):
+        if self.state == "OPEN":
+            if time.time() - self.opened_at > self.reset_timeout:
+                self.state = "HALF_OPEN"
+            else:
+                raise Exception("Circuit is open - failing fast")
+        try:
+            result = func(*args, **kwargs)
+            self.failure_count = 0
+            self.state = "CLOSED"
+            return result
+        except Exception:
+            self.failure_count += 1
+            if self.failure_count >= self.failure_threshold:
+                self.state = "OPEN"
+                self.opened_at = time.time()
+            raise
+```
+- AWS doesn't provide a native circuit breaker service for arbitrary third-party HTTP calls — this is typically implemented in application code or via a library, though **AWS App Mesh/Envoy** can provide circuit-breaking for service-mesh traffic.
+
+---
+
+### 4. Timeouts
+
+- Always set explicit connect and read timeouts on third-party HTTP calls — a hanging third-party dependency can otherwise exhaust your application's threads/connections and cause an outage in your own service, even though the root cause is external.
+- Choose timeout values based on the third party's documented SLAs where available, with some margin, rather than guessing.
+
+---
+
+### 5. Error Handling Patterns
+
+- **Categorize errors** — distinguish between:
+  - **Transient errors** (timeouts, 5xx, connection resets) → retryable.
+  - **Client errors** (4xx, validation failures) → not retryable; requires code/data fix.
+  - **Permanent/business errors** (e.g., "order already exists") → not retryable; requires application-level handling, not infrastructure resilience.
+- **Fallbacks / graceful degradation** — when a non-critical third-party call fails, provide a reduced experience instead of failing the whole request (e.g., skip a third-party shipping-rate lookup and show a default estimated rate).
+- **Idempotency keys** — when retrying a request that might have partially succeeded on the third-party side (e.g., a payment charge), include an idempotency key (if the third-party API supports one, as many payment APIs do) to avoid duplicate charges/side effects on retry.
+- **Structured logging** — log third-party call failures with enough context (endpoint, status code, correlation/request ID) to diagnose issues without exposing sensitive data (e.g., API keys, PII) in logs.
+
+---
+
+### 6. Isolating Third-Party Calls from the Rest of the Application (Bulkhead Pattern)
+
+- Use separate connection pools, thread pools, or async queues dedicated to a given third-party integration so that a slow/failing third party doesn't exhaust resources needed for unrelated parts of the application.
+- On AWS, this can be architected by **decoupling the third-party call into its own Lambda function or dedicated microservice**, invoked asynchronously via SQS, so a backlog or failure in that integration doesn't block the rest of the application's request path.
+
+---
+
+### 7. Using AWS Services to Buffer/Decouple Third-Party Calls
+
+| AWS Service | How It Helps Third-Party Resilience |
+|---|---|
+| **SQS** | Queue outbound requests to a third party; a worker (Lambda/EC2/ECS) processes them with retry/backoff, so producer code isn't blocked or exposed to third-party latency directly. |
+| **SQS DLQ** | Capture requests that repeatedly fail to reach the third party, for later inspection/manual reprocessing instead of silent data loss. |
+| **EventBridge API destinations** | Natively invoke external HTTPS endpoints as event targets, with built-in retry policies and DLQ support, reducing the need to hand-roll HTTP client retry logic. |
+| **Step Functions** | Orchestrate multi-step workflows involving third-party calls, with built-in retry and catch/fallback state configuration declared directly in the state machine definition. |
+| **Secrets Manager** | Securely store and rotate third-party API keys/credentials used by your integration code, avoiding hardcoded secrets. |
+
+#### Step Functions retry/catch example (declarative resilience)
+```json
+{
+  "StartAt": "CallThirdPartyAPI",
+  "States": {
+    "CallThirdPartyAPI": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:us-east-1:123456789012:function:call-partner-api",
+      "Retry": [
+        {
+          "ErrorEquals": ["States.TaskFailed"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "Next": "HandleFailure"
+        }
+      ],
+      "End": true
+    },
+    "HandleFailure": {
+      "Type": "Fail"
+    }
+  }
+}
+```
+- **Exam relevance:** Step Functions' declarative `Retry`/`Catch` fields are a common exam answer for "how do you add resilient retry/fallback logic around a third-party call without writing custom retry code."
 
 # 2. Develop code for AWS Lambda
 
