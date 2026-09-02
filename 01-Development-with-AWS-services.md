@@ -940,9 +940,132 @@ except ClientError as e:
 - A common exam scenario: application code fails with an `AccessDenied`/`ClientError` despite correct code — the fix is usually an IAM policy adjustment, not a code change.
 
 
+## 1.10 Handle Streaming Data Using AWS Services 
+
+### Definition
+
+**Streaming data** is a continuous, unbounded sequence of records generated in near real time (e.g., clickstream events, IoT sensor readings, application logs, financial transactions) that must be ingested, processed, and often analyzed with low latency, rather than arriving as a single, finite batch. Unlike a queue (SQS), where a message is typically removed once processed by one consumer, a **stream** retains an ordered, replayable log of records for a configurable retention period, allowing **multiple independent consumers** to read and reprocess the same data at their own pace. Handling streaming data on AWS means writing producer code to put records onto a stream and consumer code to read, process, and checkpoint progress through that stream.
+
+---
+
+### 1. Amazon Kinesis Data Streams — Core Concepts
+
+- **Stream:** an ordered sequence of data records, divided into **shards**.
+- **Shard:** the base throughput unit of a stream — each shard supports up to 1 MB/sec or 1,000 records/sec for writes, and up to 2 MB/sec for reads.
+- **Partition key:** determines which shard a record is routed to; records with the same partition key go to the same shard, preserving order within that key.
+- **Retention period:** default 24 hours, configurable up to 365 days — allows consumers to replay/reprocess historical records within that window.
+- **Multiple consumers:** unlike SQS, many independent applications can read the same stream data (e.g., one consumer for real-time dashboards, another for archiving to S3).
+
+---
+
+### 2. Writing Producer Code (Python/boto3)
+
+#### Put a single record
+```python
+import boto3
+
+kinesis = boto3.client("kinesis")
+
+kinesis.put_record(
+    StreamName="clickstream",
+    Data=b'{"userId": "123", "action": "click"}',
+    PartitionKey="123"  # same userId always routes to the same shard
+)
+```
+
+#### Put multiple records (batch — more efficient)
+```python
+records = [
+    {"Data": b'{"userId": "123", "action": "click"}', "PartitionKey": "123"},
+    {"Data": b'{"userId": "456", "action": "view"}', "PartitionKey": "456"},
+]
+
+kinesis.put_records(StreamName="clickstream", Records=records)
+```
+
+- **`put_records` (batch)** is preferred over repeated `put_record` calls for throughput and cost efficiency.
+- **Partial failures** — `put_records` can partially succeed; check the response's `FailedRecordCount` and retry only the failed records.
+
+#### Kinesis Producer Library (KPL)
+- A higher-level Java-based library (with wrappers for other languages) that handles **batching, aggregation, and automatic retries** for high-throughput producer workloads — recommended over raw SDK calls when producing at scale.
+
+---
+
+### 3. Writing Consumer Code
+
+#### Kinesis Client Library (KCL)
+- The standard way to build robust stream consumers (primarily Java, with multi-language support via MultiLangDaemon). KCL handles:
+  - **Shard discovery** and load balancing consumer instances across shards.
+  - **Checkpointing** — tracking which records have been processed so a restarted consumer resumes where it left off instead of reprocessing everything.
+  - **Automatic handling of shard splits/merges** (resharding).
+
+#### Raw SDK consumer loop (conceptual, Python/boto3)
+```python
+shard_iterator = kinesis.get_shard_iterator(
+    StreamName="clickstream",
+    ShardId="shardId-000000000000",
+    ShardIteratorType="TRIM_HORIZON"  # read from the oldest available record
+)["ShardIterator"]
+
+response = kinesis.get_records(ShardIterator=shard_iterator, Limit=100)
+for record in response["Records"]:
+    print(record["Data"])
+
+next_iterator = response["NextShardIterator"]  # use for the next poll
+```
+- Writing this manually is complex to do robustly at scale (checkpointing, error handling, resharding) — hence **KCL is preferred for production consumers**, while raw SDK usage is more common inside a **Lambda function** processing an event source mapping.
+
+#### Lambda as a Kinesis Consumer (very common exam pattern)
+```python
+def lambda_handler(event, context):
+    for record in event["Records"]:
+        import base64, json
+        payload = base64.b64decode(record["kinesis"]["data"])
+        data = json.loads(payload)
+        print(f"Processing: {data}")
+```
+- Lambda's **event source mapping** polls the stream and invokes the function with batches of records — Lambda manages checkpointing automatically as it processes shards.
+- Configure **`BatchSize`**, **`ParallelizationFactor`**, and **on-failure destinations** to tune throughput and error handling.
+
+---
+
+### 4. Other Kinesis Services (Know the Differences)
+
+| Service | Purpose |
+|---|---|
+| **Kinesis Data Streams** | Raw, custom stream processing — you write producer/consumer code. |
+| **Kinesis Data Firehose** | Fully managed delivery of streaming data directly to destinations (S3, Redshift, OpenSearch, third-party) with optional transformation (via Lambda) — minimal custom consumer code needed. |
+| **Kinesis Data Analytics (Managed Service for Apache Flink)** | Run SQL or Apache Flink applications directly against streaming data for real-time analytics/aggregation. |
+| **Kinesis Video Streams** | Ingest and process streaming video data. |
+
+- **Exam distinction:** if a scenario needs **custom processing logic with full control**, use **Data Streams**. If it needs **simple delivery to a destination with minimal code**, use **Firehose**. If it needs **real-time SQL/Flink analytics**, use **Data Analytics**.
+
+---
+
+### 5. Amazon MSK (Managed Streaming for Apache Kafka)
+
+- A managed Apache Kafka service — used when an application already uses (or requires) the **Kafka API/ecosystem** rather than Kinesis' native API.
+- Producer/consumer code uses standard **Kafka client libraries** rather than the Kinesis-specific SDK calls shown above.
+- Choose **MSK over Kinesis** when migrating an existing Kafka-based application or requiring Kafka-specific ecosystem tools.
+
+---
+
+### 6. DynamoDB Streams (A Different Kind of Stream)
+
+- Captures a time-ordered sequence of **item-level changes** (insert/update/delete) in a DynamoDB table — not a general-purpose data ingestion stream, but useful for reacting to data changes.
+- Commonly consumed by **Lambda** (via event source mapping) to trigger downstream processing whenever table data changes (e.g., replicate to another table, send a notification, update a search index).
+
+---
+
+### 7. Key Coding Considerations for Streaming
+
+- **Partition key selection matters** — a poorly chosen partition key (e.g., a constant value) causes all records to go to one shard, creating a "hot shard" bottleneck; choose a key with high cardinality relevant to your access pattern (e.g., user ID).
+- **Ordering is only guaranteed within a shard/partition key**, not across the entire stream.
+- **Idempotent processing** — like SQS, consumers should handle potential duplicate delivery (e.g., after a retry or checkpoint replay) safely.
+- **Scaling shards** — application code/infrastructure may need to **reshard** (split or merge shards) to handle changing throughput; consumers using KCL or Lambda handle this more gracefully than raw manual consumers.
+- **Monitoring** — watch CloudWatch metrics like `IteratorAge` (how far behind a consumer is) and `WriteProvisionedThroughputExceeded`/`ReadProvisionedThroughputExceeded` to detect throttling or lagging consumers.
 
 
-## 1.10 Manage streaming data using AWS services
 ## 1.11 Amazon Q Developer
 ## 1.12 Amazon EventBridge
 ## 1.13 Resilient application code for integrations with third-party services.
