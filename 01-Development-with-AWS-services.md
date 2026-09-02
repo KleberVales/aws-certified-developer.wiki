@@ -671,6 +671,131 @@ def test_create_bucket():
 
 
 ## 1.8 Code to use messaging system services
+
+### Definition
+
+**Messaging services** allow independent components of an application to communicate by sending and receiving discrete units of data ("messages") through an intermediary, rather than calling each other directly. The intermediary (a queue, topic, or event bus) temporarily holds messages, decoupling the producer (sender) from the consumer (receiver) in both time and location — the producer doesn't need the consumer to be available at the moment the message is sent, and the consumer processes messages at its own pace.
+
+On AWS, the core messaging services are:
+- **Amazon SQS** (Simple Queue Service) — point-to-point message queuing.
+- **Amazon SNS** (Simple Notification Service) — publish/subscribe (pub/sub) notification fan-out.
+- **Amazon EventBridge** — event bus for routing structured events (covered in depth in Skill 1.1.12).
+- **Amazon MQ** — managed message broker for traditional protocols (JMS, AMQP, MQTT, STOMP) for apps migrating from existing message brokers like ActiveMQ or RabbitMQ.
+
+This topic focuses on writing application code (via AWS SDKs) that produces and consumes messages using these services.
+
+---
+
+### 1. Amazon SQS — Writing Producer/Consumer Code
+
+**Model:** Point-to-point queue. A message is typically processed by **one** consumer, then removed from the queue.
+
+#### Sending a message (Python/boto3)
+```python
+import boto3
+
+sqs = boto3.client("sqs")
+queue_url = "https://sqs.us-east-1.amazonaws.com/123456789012/my-queue"
+
+response = sqs.send_message(
+    QueueUrl=queue_url,
+    MessageBody="Order #1234 created",
+    MessageAttributes={
+        "OrderType": {"DataType": "String", "StringValue": "Standard"}
+    }
+)
+```
+
+#### Receiving and deleting a message
+```python
+messages = sqs.receive_message(
+    QueueUrl=queue_url,
+    MaxNumberOfMessages=5,
+    WaitTimeSeconds=10  # enables long polling
+)
+
+for msg in messages.get("Messages", []):
+    print(msg["Body"])
+    # Process message, then delete it so it isn't reprocessed
+    sqs.delete_message(
+        QueueUrl=queue_url,
+        ReceiptHandle=msg["ReceiptHandle"]
+    )
+```
+
+#### Key coding considerations
+- **Long polling** (`WaitTimeSeconds` > 0) reduces empty responses and cost compared to short polling.
+- **Visibility timeout** — after a consumer receives a message, it becomes invisible to other consumers for a set period; the consumer must delete it before the timeout expires, or it reappears for reprocessing. Code should complete processing (or extend the timeout via `change_message_visibility`) within this window.
+- **Idempotent processing** — SQS standard queues offer at-least-once delivery, so the same message may be delivered more than once; consumer code should handle duplicate messages safely.
+- **FIFO queues** (`.fifo` suffix) require a `MessageGroupId` and, for exactly-once processing, a `MessageDeduplicationId` (or content-based deduplication) in the send call.
+- **Batching** — use `send_message_batch` / `delete_message_batch` to reduce the number of API calls and cost.
+
+---
+
+### 2. Amazon SNS — Writing Publisher/Subscriber Code
+
+**Model:** Publish/subscribe (fan-out). A single published message can be delivered to **many** independent subscribers (SQS queues, Lambda functions, HTTP(S) endpoints, email, SMS).
+
+#### Publishing a message (Python/boto3)
+```python
+import boto3
+
+sns = boto3.client("sns")
+topic_arn = "arn:aws:sns:us-east-1:123456789012:order-events"
+
+sns.publish(
+    TopicArn=topic_arn,
+    Message="Order #1234 has shipped",
+    MessageAttributes={
+        "eventType": {"DataType": "String", "StringValue": "OrderShipped"}
+    }
+)
+```
+
+#### Subscribing an SQS queue to an SNS topic (setup, typically via IaC, shown here via SDK for completeness)
+```python
+sns.subscribe(
+    TopicArn=topic_arn,
+    Protocol="sqs",
+    Endpoint="arn:aws:sqs:us-east-1:123456789012:shipping-queue"
+)
+```
+
+#### Key coding considerations
+- **Fan-out pattern (SNS → multiple SQS queues)** — a common exam pattern: publish once to SNS, have multiple SQS queues subscribed, so each downstream system processes the event independently at its own pace.
+- **Message filtering** — subscribers can attach a **filter policy** so they only receive messages matching specific attributes, reducing unnecessary processing without changing publisher code.
+- **FIFO topics** — like SQS FIFO queues, SNS also supports FIFO topics for ordered, deduplicated delivery to FIFO SQS queues.
+
+---
+
+### 3. Lambda Consuming from SQS/SNS (Event Source Mapping vs. Direct Invocation)
+
+- **SQS → Lambda:** uses an **event source mapping** — Lambda polls the queue and invokes your function with a batch of messages.
+```python
+def lambda_handler(event, context):
+    for record in event["Records"]:
+        body = record["body"]
+        # process message
+        print(f"Processing: {body}")
+```
+  - If the function throws an exception, the batch (or individual failed messages, with **partial batch response** enabled) becomes visible again for retry, up to the queue's redrive policy, after which it goes to a DLQ.
+
+- **SNS → Lambda:** SNS directly and asynchronously invokes the Lambda function per message (push model, not polling).
+```python
+def lambda_handler(event, context):
+    for record in event["Records"]:
+        message = record["Sns"]["Message"]
+        print(f"Received SNS message: {message}")
+```
+
+---
+
+### 4. Amazon MQ (Brief Overview)
+
+- Managed broker service supporting **JMS, AMQP 0-9-1/1.0, STOMP, MQTT, and WebSocket** — used when migrating an existing application built on ActiveMQ or RabbitMQ to AWS without rewriting messaging code.
+- Application code typically uses standard broker client libraries (e.g., JMS client for Java) rather than the AWS SDK directly.
+- Choose **Amazon MQ** over SQS/SNS when the requirement is compatibility with existing messaging protocols/clients rather than building new cloud-native messaging.
+
 ## 1.9 Code that interacts with AWS services using AWS APIs and SDKs
 ## 1.10 Manage streaming data using AWS services
 ## 1.11 Amazon Q Developer
