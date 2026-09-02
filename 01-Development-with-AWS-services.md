@@ -1066,7 +1066,58 @@ def lambda_handler(event, context):
 - **Monitoring** — watch CloudWatch metrics like `IteratorAge` (how far behind a consumer is) and `WriteProvisionedThroughputExceeded`/`ReadProvisionedThroughputExceeded` to detect throttling or lagging consumers.
 
 
-## 1.11 Amazon Q Developer
+## 1.11 Use Amazon Q Developer to Assist with Development
+
+### Definition
+
+**Amazon Q Developer** is AWS's generative AI–powered coding assistant, designed to support developers throughout the software development lifecycle — from writing and completing code, to reviewing, testing, upgrading, debugging, and troubleshooting AWS resources — using natural-language prompts inside supported IDEs, the AWS CLI, the AWS Management Console, and chat tools like Slack. It is Amazon's AI-powered coding assistant and the successor to AWS CodeWhisperer, originating as a rebrand and expansion of CodeWhisperer. For the exam, think of it as the AI pair-programmer that is deeply integrated with AWS services and IAM-based access, distinguishing it from generic code-completion tools.
+
+---
+
+### 1. Core Capabilities
+
+Amazon Q Developer provides agentic coding — such as automatically generating features and performing refactors — cloud-aware chat, AWS CLI command generation, built-in security scans, and license-aware code completions. Key capabilities relevant to the exam:
+
+- **Inline code suggestions/completions** — real-time, context-aware code suggestions as you type, similar in spirit to CodeWhisperer's original function, supporting many popular languages (Python, Java, JavaScript, TypeScript, C#, Go, and more).
+- **Chat-based assistance** — a conversational interface inside the IDE or CLI to ask questions, generate code from natural-language descriptions, or get explanations of existing code.
+- Autonomous agents that can carry out multi-step tasks like implementing a new feature, refactoring code, or upgrading dependencies.
+- **Security scanning** — reference tracking for open-source snippets and built-in security scans to flag vulnerabilities and license concerns directly in the code.
+- **Code transformation** — automated upgrades of legacy codebases (notably strong for Java and .NET version upgrades), reducing manual migration effort.
+- **AWS Console/troubleshooting integration** — assisting with diagnosing errors and answering questions about AWS resources directly within the Management Console.
+
+---
+
+### 2. How Amazon Q Developer Fits Into the Development Workflow
+
+- **IDE integration** — available as a plugin/extension for common IDEs (VS Code, JetBrains IDEs, Visual Studio, AWS Cloud9).
+- **CLI integration** — usable from the terminal for command generation and troubleshooting, useful for developers who work heavily in the AWS CLI.
+- **IAM-based access control** — access to Amazon Q Developer features (and what AWS resources it can act on) is governed by IAM permissions/IAM Identity Center, consistent with least-privilege principles used elsewhere in AWS development.
+- **Free vs. Pro tiers** — a free tier exists for individual use with usage limits (e.g., limited agentic requests per month); a paid Pro tier offers higher usage limits and stronger data privacy guarantees (Pro tier code is not used to train models, whereas Free tier interactions may be).
+
+---
+
+### 3. Typical Exam-Relevant Use Cases
+
+| Use Case | How Amazon Q Developer Helps |
+|---|---|
+| Writing boilerplate/integration code | Generates SDK calls (e.g., DynamoDB, S3, Lambda) from a natural-language description. |
+| Understanding unfamiliar code | Chat interface explains what a function/block of code does. |
+| Upgrading a legacy application | Automated code transformation (e.g., Java version upgrades) with less manual refactoring. |
+| Writing unit tests | Can generate test scaffolding/test cases for existing functions, supporting Skill 1.1.7 workflows. |
+| Fixing security vulnerabilities | Flags and suggests remediations for common vulnerability classes during development. |
+| Diagnosing AWS Console errors | Explains error messages (e.g., a failing EC2 launch or IAM permission issue) in plain language. |
+| Generating Infrastructure as Code | Helps scaffold CDK/CloudFormation resources from natural-language prompts. |
+
+---
+
+### 4. Recent Development Worth Knowing
+
+As of 2026, AWS has been **shifting focus toward its newer AI development tool, Kiro**, and has begun sunsetting parts of the standalone Q Developer product line (IDE plugins and paid subscriptions) — new signups closed in mid-2026, though existing customers continue to receive support for a transition period. This is a very recent, evolving situation, so if this topic is important for exam-day accuracy, verify AWS's current documentation for the latest state of Amazon Q Developer's availability and successor tooling.
+
+
+
+
+
 ## 1.12 Amazon EventBridge
 ## 1.13 Resilient application code for integrations with third-party services.
 
