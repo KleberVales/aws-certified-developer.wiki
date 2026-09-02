@@ -1114,11 +1114,143 @@ Amazon Q Developer provides agentic coding — such as automatically generating 
 
 As of 2026, AWS has been **shifting focus toward its newer AI development tool, Kiro**, and has begun sunsetting parts of the standalone Q Developer product line (IDE plugins and paid subscriptions) — new signups closed in mid-2026, though existing customers continue to receive support for a transition period. This is a very recent, evolving situation, so if this topic is important for exam-day accuracy, verify AWS's current documentation for the latest state of Amazon Q Developer's availability and successor tooling.
 
+## 1.12 Use Amazon EventBridge to Implement Event-Driven Patterns 
+
+### Definition
+
+**Amazon EventBridge** is a serverless **event bus** service that receives events from AWS services, custom applications, and SaaS partners, then routes those events to one or more targets based on **rules** you define — without the event producer needing to know anything about the consumers. It is the core AWS service for implementing **event-driven architecture**: producers publish events describing "something that happened" (e.g., an order was created, a file was uploaded), and EventBridge decides, based on rule-matching, which target(s) should be invoked in response — enabling loosely coupled, choreographed communication between independent components.
+
+---
+
+### 1. Core Concepts
+
+| Concept | Description |
+|---|---|
+| **Event** | A JSON record describing a change in state (e.g., `{"source": "myapp.orders", "detail-type": "OrderCreated", "detail": {"orderId": "1001"}}`). |
+| **Event bus** | The pipeline that receives events. The **default event bus** automatically receives events from AWS services. You can also create **custom event buses** for your own application events, and use **partner event buses** for SaaS integrations. |
+| **Rule** | Defines a pattern to match against incoming events; when an event matches, the rule routes it to one or more targets. |
+| **Event pattern** | The JSON structure used by a rule to filter events — e.g., match on `source`, `detail-type`, or specific fields inside `detail`. |
+| **Target** | The destination invoked when a rule matches — e.g., Lambda, SQS, SNS, Step Functions, Kinesis, another event bus, API destinations (external HTTPS endpoints). |
+
+---
+
+### 2. Publishing Custom Events (Producer Code)
+
+#### Python (boto3)
+```python
+import boto3
+import json
+
+eventbridge = boto3.client("events")
+
+response = eventbridge.put_events(
+    Entries=[
+        {
+            "Source": "myapp.orders",
+            "DetailType": "OrderCreated",
+            "Detail": json.dumps({"orderId": "1001", "amount": 59.99}),
+            "EventBusName": "order-events-bus"  # omit to use the default bus
+        }
+    ]
+)
+```
+- `put_events` can accept **up to 10 entries per call** — batch related events together for efficiency.
+- Check `response["FailedEntryCount"]` and `response["Entries"]` to detect and retry any entries that failed to publish.
+
+---
+
+### 3. Defining Rules and Event Patterns
+
+#### Example event pattern (matches OrderCreated events over $50)
+```json
+{
+  "source": ["myapp.orders"],
+  "detail-type": ["OrderCreated"],
+  "detail": {
+    "amount": [{ "numeric": [">", 50] }]
+  }
+}
+```
+
+- Event patterns support matching on exact values, prefixes, numeric comparisons, `exists`, and more — allowing **content-based filtering** so only relevant events reach a given target, without the producer needing to know or care who's listening.
+- Rules can also be **schedule-based** (cron/rate expressions) instead of event-pattern-based, making EventBridge useful for scheduled/periodic invocations (a modern replacement for some CloudWatch Events cron use cases).
+
+#### Creating a rule with a Lambda target (boto3)
+```python
+eventbridge.put_rule(
+    Name="high-value-orders",
+    EventPattern=json.dumps({
+        "source": ["myapp.orders"],
+        "detail-type": ["OrderCreated"],
+        "detail": {"amount": [{"numeric": [">", 50]}]}
+    }),
+    EventBusName="order-events-bus",
+    State="ENABLED"
+)
+
+eventbridge.put_targets(
+    Rule="high-value-orders",
+    EventBusName="order-events-bus",
+    Targets=[{"Id": "1", "Arn": "arn:aws:lambda:us-east-1:123456789012:function:handle-high-value-order"}]
+)
+```
+
+---
+
+### 4. Consuming Events (Target Code Example — Lambda)
+
+```python
+def lambda_handler(event, context):
+    order_id = event["detail"]["orderId"]
+    amount = event["detail"]["amount"]
+    print(f"Processing high-value order {order_id} for ${amount}")
+```
+- Note the event structure differs from SNS/SQS-wrapped events — EventBridge passes the event's `detail` object directly (with `source`, `detail-type`, `time`, etc. as top-level fields), which application code should account for when writing handlers.
+
+---
+
+### 5. Implementing Event-Driven Patterns with EventBridge
+
+| Pattern | How EventBridge Implements It |
+|---|---|
+| **Fan-out** | One rule can have **multiple targets** (up to 5 per rule) — a single event can trigger a Lambda, put a message on SQS, and start a Step Functions execution simultaneously. |
+| **Choreography** | Independent services publish events about what happened; other services subscribe via rules without any central coordinator dictating the flow — services react independently. |
+| **Content-based routing** | Event patterns filter on payload contents (e.g., only route `OrderCreated` events over a certain amount to a fraud-check service), avoiding unnecessary invocations. |
+| **Cross-account/cross-region event routing** | EventBridge can route events to event buses in other AWS accounts/regions, useful for decoupled multi-account architectures. |
+| **SaaS integration** | Partner event buses let you receive events directly from third-party SaaS providers (e.g., Zendesk, Datadog) without building custom polling integrations. |
+| **Scheduled processing** | Rules with cron/rate expressions replace the need for custom scheduling logic (similar to legacy CloudWatch Events rules). |
+
+---
+
+### 6. EventBridge Pipes (Point-to-Point Event Integration)
+
+- **EventBridge Pipes** connect a specific source (e.g., SQS, Kinesis, DynamoDB Streams) directly to a specific target, with optional filtering, enrichment (via Lambda), and transformation in between — a more direct, point-to-point alternative to the classic rule/bus fan-out pattern.
+- Useful when you have a **single, well-defined source-to-target integration** rather than a broad publish/subscribe scenario.
+
+---
+
+### 7. Error Handling and Reliability
+
+- **Retries** — EventBridge automatically retries failed target invocations (with configurable retry policy: max retry attempts and max event age).
+- **Dead-letter queues (DLQs)** — configure an SQS DLQ on a target so events that repeatedly fail to be delivered aren't lost, allowing later inspection/reprocessing.
+- **Archive and replay** — EventBridge supports **archiving** events matching a pattern and **replaying** them later, useful for reprocessing after a bug fix or for debugging/testing.
+- **Schema Registry** — EventBridge can automatically infer and store the **schema** of events flowing through a bus, and generate code bindings for strongly-typed event handling in your IDE.
+
+---
+
+### 8. EventBridge vs. SNS (Common Exam Comparison)
+
+| Feature | EventBridge | SNS |
+|---|---|---|
+| Routing | Rule-based, content filtering on event structure | Topic-based, optional simple attribute filter policies |
+| Sources | AWS services, custom apps, SaaS partners | Custom publishers only (no native SaaS integration) |
+| Targets | 20+ native target types (Lambda, SQS, Step Functions, API destinations, etc.) | SQS, Lambda, HTTP(S), email, SMS, mobile push |
+| Schema tools | Built-in schema registry/discovery | Not available |
+| Replay | Supported via archive/replay | Not supported |
+| Typical use | Complex, multi-source event routing across services/accounts | Simple pub/sub fan-out |
 
 
 
-
-## 1.12 Amazon EventBridge
 ## 1.13 Resilient application code for integrations with third-party services.
 
 # 2. Develop code for AWS Lambda
