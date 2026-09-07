@@ -2302,6 +2302,66 @@ items = response["Items"]
 - **Sparse indexes**: criar um GSI que só inclui itens com um determinado atributo presente, útil para consultas de "itens que atendem a uma condição rara" sem recorrer a Scan.
 
 ## 3.3 Database consistency models
+
+### Definition
+
+A **consistency model** defines the guarantees a database makes about **when and whether a read will reflect the most recently completed write**, particularly in distributed systems where data is replicated across multiple nodes/locations for availability and durability. Because replication takes some (even if tiny) amount of time, a distributed database has to make an explicit trade-off between **consistency** (always reading the latest data), **availability** (always being able to serve a read/write), and **latency/performance** — this trade-off is formalized by the **CAP theorem**. AWS data stores expose different consistency models, and several (notably DynamoDB) let you choose per-request.
+
+
+### Core Models
+
+#### Strong Consistency
+
+- A read is guaranteed to return the result of the **most recently completed write**, regardless of which replica serves it.
+- Requires coordination between replicas (or reading from a single authoritative source) before returning a result — typically **higher latency** and, under network partitions, may sacrifice availability to preserve correctness.
+- Example: DynamoDB's **strongly consistent reads** (`ConsistentRead=True`), RDS reads against the **primary/writer instance**.
+
+#### Eventual Consistency
+
+- A read **might** return stale (not-yet-replicated) data immediately after a write, but if no further writes occur, all replicas will **eventually converge** to the same value.
+- Lower latency, higher availability, and better scalability, since reads can be served by any replica without waiting for full replication.
+- Example: DynamoDB's **default read behavior** (eventually consistent reads), reading from an **RDS read replica**, S3's (now largely resolved, see below) historical read-after-write behavior for overwrite/delete operations.
+
+#### Read-Your-Writes Consistency
+
+- A specific guarantee (sometimes considered a middle ground) that **the same client/session** that performed a write will see that write on its own subsequent reads, even if other clients might briefly see stale data.
+- Common in session-based application designs — e.g., routing a user's reads to the primary right after they perform a write, then falling back to replicas afterward.
+
+#### Causal Consistency
+
+- Guarantees that operations which are **causally related** (e.g., a reply that depends on reading an earlier post) are seen by all nodes in the correct order, while unrelated (concurrent) operations may be seen in different orders by different nodes.
+- Less commonly surfaced directly as a selectable option in AWS managed services, but relevant conceptually when reasoning about ordering guarantees in distributed systems (e.g., DynamoDB Streams preserving per-partition-key order).
+
+
+### AWS Service Examples
+
+#### Amazon DynamoDB
+- **Eventually consistent reads** (default): may not reflect the very latest write, consumes **half the read capacity** of a strongly consistent read of the same item, and typically converges within a second.
+- **Strongly consistent reads** (`ConsistentRead=True`): always reflects the latest successful write, consumes full RCU, and **is not supported on Global Secondary Indexes** (GSIs are inherently eventually consistent because they're a separate, asynchronously updated data structure).
+- **Global Tables** (multi-region replication): eventually consistent across regions, using **last-writer-wins** conflict resolution based on timestamps for concurrent writes to the same item in different regions.
+- **Transactions** (`TransactWriteItems`/`TransactGetItems`): provide **ACID guarantees** (including strong consistency) across multiple items/tables within a single region, at higher cost (double the WCU/RCU) and latency.
+
+#### Amazon S3
+- S3 provides **strong read-after-write consistency** for all operations (PUTs of new objects, overwrites, and deletes) — this has been the case since December 2020, replacing the older eventual-consistency-for-overwrites model. A common outdated exam misconception is that S3 is "eventually consistent" — it no longer is, for standard operations.
+
+#### Amazon RDS
+- The **primary/writer instance** is always strongly consistent (single source of truth for a given DB engine's transaction model — subject to the engine's own isolation level, e.g., PostgreSQL/MySQL's transaction isolation levels).
+- **Read replicas** are **eventually consistent** — asynchronous replication means a replica can lag behind the primary by some replication delay, which can spike under heavy write load.
+- **Aurora** offers similar eventual consistency on read replicas, but with typically much lower replication lag (often single-digit milliseconds) due to its storage-layer replication architecture, and supports up to 15 read replicas.
+
+#### Amazon ElastiCache
+- Acts as a cache **in front of** a primary data store — consistency between the cache and the underlying database is an **application-level responsibility** (e.g., cache invalidation/TTL strategy), not something the cache itself guarantees relative to the source of truth.
+
+### Choosing a Consistency Model — Trade-offs
+
+| Priority | Choose |
+|---|---|
+| Absolute correctness (e.g., financial balance, inventory count before checkout) | Strong consistency |
+| Maximum read throughput/lowest latency, and staleness of a fraction of a second is acceptable | Eventual consistency |
+| A user must immediately see their own change (e.g., "I just updated my profile") | Read-your-writes pattern (route to primary or use strong reads briefly after write) |
+| Global low-latency reads across regions, and last-writer-wins conflict resolution is acceptable | Eventually consistent multi-region replication (e.g., DynamoDB Global Tables) |
+
+
 ## 3.4 Defining Amazon DynamoDB keys and indexing
 ## 3.5 Serializing and deserializing data to provide persistence to a data store
 ## 3.6 Use, manage, and maintain data stores
