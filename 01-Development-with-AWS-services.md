@@ -2228,6 +2228,79 @@ If your primary access pattern needs a low-cardinality field, keep the base tabl
 - Latency spikes concentrated around specific key values or time windows (e.g., a `date`-based key hot on "today's" value).
 
 ## 3.2 diferenças entre as operações de consulta e varredura
+
+### Definição
+
+No Amazon DynamoDB, **Query (consulta)** e **Scan (varredura)** são as duas operações principais para ler múltiplos itens de uma tabela ou índice, mas funcionam de formas fundamentalmente diferentes. **Query** busca itens usando o valor exato da **chave de partição** (e, opcionalmente, condições sobre a **chave de classificação**), lendo apenas os itens que pertencem àquela partição específica. **Scan** lê **todos os itens da tabela (ou índice) inteira**, item por item, aplicando filtros somente depois de já ter lido os dados — o que a torna muito mais cara e lenta em tabelas grandes.
+
+Entender essa diferença é essencial para desenhar tabelas e padrões de acesso eficientes no DynamoDB, já que o custo em capacidade de leitura (RCU) e a latência dependem diretamente de qual operação é usada.
+
+
+### Comparação Direta
+
+| Aspecto | Query | Scan |
+|---|---|---|
+| Como localiza os dados | Usa o valor da chave de partição (hash) diretamente | Percorre a tabela inteira, item a item |
+| Eficiência | Alta — lê apenas os itens da partição relevante | Baixa — lê todos os itens, mesmo que a maioria seja descartada pelo filtro |
+| Uso de RCU (capacidade de leitura) | Proporcional apenas aos itens retornados/lidos daquela partição | Proporcional ao **tamanho total da tabela/índice**, independentemente do filtro |
+| Suporte a condições na chave de classificação | Sim (`=`, `<`, `>`, `BETWEEN`, `begins_with`, etc.) | Não — filtros em Scan são aplicados **após** a leitura, não reduzem o custo |
+| Ordem dos resultados | Ordenados pela chave de classificação (crescente por padrão, pode inverter) | Sem ordem garantida |
+| Paralelização | Não aplicável da mesma forma | Suporta **Parallel Scan** (dividir em segmentos e ler simultaneamente) |
+| Caso de uso típico | "Buscar todos os pedidos do cliente X" | "Buscar todos os itens da tabela que atendem a uma condição arbitrária" (uso raro e geralmente desaconselhado em produção) |
+
+
+### Exemplo: Query
+
+```python
+import boto3
+
+table = boto3.resource("dynamodb").Table("Orders")
+
+response = table.query(
+    KeyConditionExpression="customerId = :cid AND orderDate > :since",
+    ExpressionAttributeValues={
+        ":cid": "CUST#123",
+        ":since": "2026-01-01"
+    }
+)
+items = response["Items"]
+```
+- `KeyConditionExpression` **precisa** incluir a chave de partição com igualdade (`=`).
+- Pode opcionalmente restringir a chave de classificação com operadores de comparação.
+- Um `FilterExpression` adicional pode ser aplicado, mas **atua sobre os itens já lidos pela Query** (ainda consome RCU dos itens filtrados, só não os retorna).
+
+### Exemplo: Scan
+
+```python
+response = table.scan(
+    FilterExpression="attribute_exists(overdue) AND overdue = :val",
+    ExpressionAttributeValues={":val": True}
+)
+items = response["Items"]
+```
+- Não há chave de partição envolvida — a operação lê a tabela inteira.
+- O `FilterExpression` só reduz o que é **retornado**, não o que é **lido/cobrado**.
+
+
+### Quando Usar Cada Uma
+
+#### Use Query quando:
+- Você conhece o valor da chave de partição do item ou grupo de itens desejado.
+- O padrão de acesso foi modelado (design orientado a acesso) para que a maioria das operações de leitura seja uma Query — esse é o padrão recomendado no DynamoDB.
+- Você precisa de resultados ordenados pela chave de classificação.
+
+#### Use Scan quando:
+- É necessário examinar a tabela inteira (ex.: exportação de dados, tarefas administrativas, migração, análise ad-hoc).
+- Não é uma operação de leitura frequente ou sensível à performance/custo.
+- Idealmente combinada com **Parallel Scan** para reduzir o tempo total, embora isso aumente o consumo de capacidade em paralelo.
+
+
+### Técnicas Para Evitar Scans Desnecessários
+
+- **Modelagem orientada a acesso (single-table design ou não)**: desenhar chaves de partição/classificação e Índices Secundários Globais (**GSI**) e Locais (**LSI**) de forma que os padrões de acesso mais comuns sempre possam ser resolvidos via Query.
+- **GSI (Global Secondary Index)**: permite consultar por um atributo diferente da chave primária da tabela, mantendo a operação como Query em vez de Scan.
+- **Sparse indexes**: criar um GSI que só inclui itens com um determinado atributo presente, útil para consultas de "itens que atendem a uma condição rara" sem recorrer a Scan.
+
 ## 3.3 Database consistency models
 ## 3.4 Defining Amazon DynamoDB keys and indexing
 ## 3.5 Serializing and deserializing data to provide persistence to a data store
