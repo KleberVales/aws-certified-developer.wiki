@@ -2168,6 +2168,65 @@ Not strictly "streaming" (no ordering guarantee unless FIFO), but a very common 
 # 3. Use data stores in application development
 
 ## 3.1 High cardinality partition keys for balanced partition access
+
+### Definition
+
+A **high cardinality partition key** is a key attribute (in Amazon DynamoDB, the **partition key**, sometimes still called the "hash key") whose values have a **large number of distinct possibilities relative to the volume of data**, so that items are spread evenly across many different key values rather than clustering onto just a few. Cardinality here means "how many unique values exist for this attribute." Choosing a high-cardinality partition key is the primary technique for achieving **balanced partition access** — ensuring read/write traffic is distributed evenly across DynamoDB's underlying physical partitions instead of concentrating on one or a handful of "hot" partitions.
+
+This matters because DynamoDB physically divides a table's data and throughput capacity across multiple partitions, and it routes each request based on the **hash of the partition key value**. If most of your traffic targets a small number of key values, those requests all land on the same physical partition(s), which have finite throughput — causing **throttling** even if the table's overall provisioned/on-demand capacity is far from exhausted.
+
+### Why Cardinality Drives Partition Balance
+
+- DynamoDB uses **consistent hashing** on the partition key value to decide which physical partition stores/serves an item.
+- Each partition has its own throughput ceiling (historically ~3,000 RCU / 1,000 WCU per partition, though this is an internal implementation detail rather than a hard customer-facing number to design against blindly).
+- **Low cardinality** (few distinct values, e.g., a `status` field with only `PENDING`/`COMPLETE`) means many items share the same key — all their traffic is forced onto very few partitions → a **"hot partition"**.
+- **High cardinality** (e.g., a `userId`, `deviceId`, `orderId`, or UUID) spreads items — and their access traffic — across many distinct key values, which DynamoDB can then distribute across many physical partitions.
+
+---
+
+### Example: Low vs. High Cardinality
+
+#### Poor choice (low cardinality) — hot partition risk
+```
+Partition Key: status   →  values: "PENDING", "SHIPPED", "DELIVERED"
+```
+If most current traffic queries/writes items with `status = "PENDING"`, all of that load hits one partition key value, regardless of how many total items exist in the table.
+
+#### Better choice (high cardinality)
+```
+Partition Key: orderId   →  values: unique per order (millions of distinct values)
+```
+Each order's reads/writes are spread across a different key value, so traffic naturally fans out across partitions.
+
+---
+
+### Composite Strategies When the Natural Key Has Low Cardinality
+
+Sometimes the most business-meaningful key (e.g., `status`, `date`, `tenantId` for a small number of tenants) is inherently low-cardinality, but you still need it for query patterns. Common mitigation techniques:
+
+#### 1. Composite partition key with a high-cardinality suffix
+Combine the low-cardinality attribute with something more unique:
+```
+PK = "STATUS#PENDING#<orderId>"
+```
+This distributes items instead of collapsing them all under `"PENDING"` — though it changes how you'd query "all pending orders" (would need a GSI or Query with a key-condition prefix strategy instead of an exact-match partition key).
+
+#### 2. Write sharding (adding a random or calculated suffix)
+For a genuinely low-cardinality but high-throughput key (e.g., a single popular `productId` receiving huge write volume), append a random shard number:
+```
+PK = "PRODUCT#1234#<shard 0-9>"
+```
+Reads then need to **fan out across all shard values** and merge results client-side — a common trade-off: better write distribution at the cost of more complex reads.
+
+#### 3. Use a Global Secondary Index (GSI) with a different, higher-cardinality key
+If your primary access pattern needs a low-cardinality field, keep the base table's partition key high-cardinality (e.g., `orderId`) and create a **GSI** with the lower-cardinality attribute as its partition key — accepting that the GSI itself may need its own sharding strategy if it becomes hot.
+
+### Symptoms of Poor Cardinality / Hot Partitions
+
+- **`ProvisionedThroughputExceededException`** or throttling even though the table's aggregate consumed capacity is well under its provisioned/on-demand limits.
+- Uneven **`ConsumedReadCapacityUnits`/`ConsumedWriteCapacityUnits`** when examined per access pattern (visible via CloudWatch Contributor Insights for DynamoDB, which identifies the most-accessed keys).
+- Latency spikes concentrated around specific key values or time windows (e.g., a `date`-based key hot on "today's" value).
+
 ## 3.2 diferenças entre as operações de consulta e varredura
 ## 3.3 Database consistency models
 ## 3.4 Defining Amazon DynamoDB keys and indexing
