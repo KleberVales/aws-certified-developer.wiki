@@ -2363,9 +2363,387 @@ A **consistency model** defines the guarantees a database makes about **when and
 
 
 ## 3.4 Defining Amazon DynamoDB keys and indexing
+
+### Definition
+
+**DynamoDB keys and indexes** are the mechanisms that determine how items are physically organized, uniquely identified, and made queryable in a table. Every DynamoDB table requires a **primary key** — either a **simple primary key** (partition key alone) or a **composite primary key** (partition key + sort key) — which uniquely identifies each item and drives how data is distributed across partitions. Beyond the primary key, DynamoDB supports **secondary indexes** (Local and Global) that let you query the same data through alternate access patterns without a full table scan.
+
+Because DynamoDB is a NoSQL, schema-flexible database with no server-side joins, **key and index design is done up front, driven by the application's known access patterns** — this is fundamentally different from relational database design, where indexes are often added incrementally as query needs emerge.
+
+
+### Primary Key Types
+
+#### Simple Primary Key (Partition Key only)
+- A single attribute uniquely identifies each item.
+- Example: `userId` as the sole key — each `userId` maps to exactly one item.
+- Best when each entity has no natural "sub-items" to group under it.
+
+#### Composite Primary Key (Partition Key + Sort Key)
+- Two attributes together uniquely identify each item: items sharing the same partition key are grouped together and **ordered by the sort key**.
+- Example: `PK = customerId`, `SK = orderDate` — all orders for a customer are stored together, sortable/queryable by date.
+- Enables rich Query operations: exact match on partition key + range/comparison conditions on sort key (`BETWEEN`, `>`, `<`, `begins_with`).
+
+```python
+table.query(
+    KeyConditionExpression="customerId = :cid AND begins_with(orderId, :prefix)",
+    ExpressionAttributeValues={":cid": "CUST#1", ":prefix": "ORD#2026"}
+)
+```
+
+### Secondary Indexes
+
+#### Local Secondary Index (LSI)
+- Uses the **same partition key** as the base table but a **different sort key**.
+- Must be created **at table creation time** — cannot be added later.
+- Shares the base table's read/write capacity (in provisioned mode) and storage; **limited to 5 LSIs per table**.
+- Supports both eventually consistent **and strongly consistent** reads (unlike GSIs).
+- Use case: you need to query the same partition-key group of items but sorted/filtered by a different attribute — e.g., base table sorted by `orderDate`, LSI sorted by `orderTotal`, both scoped to the same `customerId`.
+
+#### Global Secondary Index (GSI)
+- Can use a **completely different partition key (and optionally sort key)** than the base table — effectively a separate, independently queryable "view" of the table.
+- Can be **added or removed at any time** after table creation.
+- Has its **own provisioned throughput** (in provisioned capacity mode) and **its own storage**.
+- **Always eventually consistent** — updated asynchronously after the base table write, so a GSI read can briefly lag behind the base table.
+- **Limited to 20 GSIs per table** (soft limit, can be raised).
+- Use case: the base table is keyed by `orderId`, but you also need to frequently query "all orders for a given customer" or "all orders with a given status" — create a GSI with `customerId` (or `status`) as its partition key.
+
+```python
+table.query(
+    IndexName="StatusIndex",
+    KeyConditionExpression="orderStatus = :s",
+    ExpressionAttributeValues={":s": "PENDING"}
+)
+```
+
+### Choosing Between LSI and GSI
+
+| | LSI | GSI |
+|---|---|---|
+| Partition key | Same as base table | Can be different |
+| Sort key | Different from base table | Can be different or omitted |
+| Created | Only at table creation | Anytime |
+| Consistency | Eventually or strongly consistent | Eventually consistent only |
+| Capacity | Shares base table's capacity | Has its own capacity |
+| Max per table | 5 | 20 (default soft limit) |
+
+**Rule of thumb**: if you know all your access patterns up front and they all stay within the same partition-key grouping, LSIs can work; but GSIs are more flexible and far more commonly used in real designs since they can be added later and support entirely different query dimensions.
+
+
+### Projection Types (What Attributes an Index Stores)
+
+When creating an index, you choose which attributes get copied into it:
+
+- **`KEYS_ONLY`** — only the index's own key attributes plus the base table's primary key. Smallest, cheapest storage.
+- **`INCLUDE`** — key attributes plus a specified subset of other non-key attributes.
+- **`ALL`** — every attribute from the base table is projected. Most flexible for querying directly from the index, but highest storage cost (duplicates the full item).
+
+Choosing `KEYS_ONLY`/`INCLUDE` over `ALL` reduces storage and write costs but may force an extra `GetItem` back to the base table if the query needs attributes not projected into the index.
+
+
+### Sparse Indexes
+
+A **sparse index** is a GSI where only items that actually contain the index's key attribute(s) get included — items missing that attribute are simply omitted from the index. This is useful for modeling "find only the items matching a rare condition" (e.g., a GSI on an `overdue` attribute that's only set on overdue orders) without needing a Scan or filter over the whole table.
+
+
+### Key Design Best Practices
+
+- Design keys around **known, concrete access patterns**, not around the entity's natural attributes alone — a common technique is starting from a list of required queries and working backward to the key schema.
+- Use **composite/compound key values** (e.g., `"CUSTOMER#123"`, `"ORDER#456"`) to support **single-table design**, where multiple entity types share one table and are distinguished by key prefixes — reducing the number of tables and enabling certain items to be queried together efficiently.
+- Ensure the partition key has **high cardinality** to avoid hot partitions (see 3.1).
+- Use a sort key to enable **range queries and hierarchical/relationship modeling** (e.g., all order items under one order, all comments under one post) within a single partition.
+
 ## 3.5 Serializing and deserializing data to provide persistence to a data store
+
+### Definition
+
+**Serialization** is the process of converting an in-memory data structure (an object, dictionary, struct, etc., used by your application code) into a format — text or binary — that can be stored persistently or transmitted over a network. **Deserialization** is the reverse: reconstructing that in-memory data structure from the stored/transmitted format. In application development against AWS data stores, serialization/deserialization is the bridge between your programming language's native objects and whatever wire/storage format a given service actually persists (JSON documents, DynamoDB's typed attribute format, binary blobs, Avro/Parquet for analytics, etc.).
+
+This matters because different AWS data stores expect (or produce) different formats, and choosing the wrong format or doing conversion inefficiently can cause bugs (type mismatches, precision loss), bloated storage, or unnecessary compute/latency overhead.
+
+
+### DynamoDB's Attribute Value Format
+
+DynamoDB does not store plain JSON — it stores each attribute wrapped in a **typed attribute value** structure. The low-level API represents this explicitly:
+
+```json
+{
+  "id": {"S": "123"},
+  "amount": {"N": "49.99"},
+  "inStock": {"BOOL": true},
+  "tags": {"SS": ["sale", "featured"]},
+  "metadata": {"M": {"color": {"S": "blue"}}}
+}
+```
+
+Common type descriptors: `S` (string), `N` (number, stored as a string to preserve precision), `B` (binary), `BOOL`, `NULL`, `M` (map), `L` (list), `SS`/`NS`/`BS` (string/number/binary sets).
+
+#### High-level SDK serializers/deserializers
+Because hand-writing this typed format is tedious and error-prone, AWS SDKs provide helpers:
+
+**Python (boto3) — `TypeSerializer` / `TypeDeserializer`:**
+```python
+from boto3.dynamodb.types import TypeSerializer, TypeDeserializer
+
+serializer = TypeSerializer()
+deserializer = TypeDeserializer()
+
+item = {"id": "123", "amount": Decimal("49.99"), "inStock": True}
+dynamo_item = {k: serializer.serialize(v) for k, v in item.items()}
+
+python_item = {k: deserializer.deserialize(v) for k, v in dynamo_item.items()}
+```
+
+**Or, more commonly, use the resource-level API** (`boto3.resource("dynamodb")`), which serializes/deserializes automatically:
+```python
+table.put_item(Item={"id": "123", "amount": Decimal("49.99")})  # auto-serialized
+response = table.get_item(Key={"id": "123"})  # auto-deserialized back to a dict
+```
+
+**Node.js — `@aws-sdk/util-dynamodb`:**
+```javascript
+const { marshall, unmarshall } = require("@aws-sdk/util-dynamodb");
+
+const dynamoItem = marshall({ id: "123", amount: 49.99, inStock: true });
+const jsObject = unmarshall(dynamoItem);
+```
+
+#### Important type-handling details
+- **Numbers must use `Decimal`** in Python (not native `float`) when working with boto3's resource API, to avoid floating-point precision issues — a very common runtime error (`TypeError: Float types are not supported`).
+- **Empty strings/sets** have historically had restrictions (empty string values are now allowed for non-key attributes, but empty sets are still not allowed) — worth validating before writes.
+- **Binary attributes (`B`)** require base64 encoding/decoding when working with the low-level API or transmitting over JSON-based transports (e.g., API Gateway payloads).
+
+
+### JSON — The Common Interchange Format
+
+Most application-facing data (API requests/responses, S3-stored documents, SQS/SNS message bodies, EventBridge events) uses **JSON** as the serialization format because it's human-readable, language-agnostic, and natively supported by nearly every SDK.
+
+```python
+import json
+
+data = {"orderId": "123", "total": 49.99}
+serialized = json.dumps(data)        # → '{"orderId": "123", "total": 49.99}'
+deserialized = json.loads(serialized)  # → back to a dict
+```
+
+Caveats:
+- JSON has **no native `Decimal`/`Date` type** — timestamps are usually serialized as ISO 8601 strings or epoch numbers by convention, not automatically.
+- Custom objects (e.g., a domain model class) typically need a custom encoder/decoder (`json.JSONEncoder` subclass in Python, or a `replacer`/`reviver` function in JavaScript's `JSON.stringify`/`JSON.parse`) to serialize cleanly.
+
+
+### Binary/Columnar Formats for Analytics and Large-Scale Storage
+
+For data lakes and analytics workloads (commonly landing in **S3**, queried via **Athena**, **Redshift Spectrum**, or **Glue** jobs), more efficient binary/columnar serialization formats are preferred over JSON/CSV:
+
+- **Apache Parquet** — columnar storage, excellent compression, efficient for analytical (column-scan) queries; widely recommended for S3-based data lakes.
+- **Apache Avro** — row-based binary format with embedded schema, good for write-heavy streaming pipelines and schema evolution.
+- **ORC** — another columnar format, often used with Hive/Presto-family query engines.
+
+AWS **Glue** jobs and **Kinesis Data Firehose** (via its format-conversion feature) can convert incoming JSON/CSV records into Parquet/ORC automatically as part of an ingestion pipeline, reducing storage cost and improving query performance downstream.
+
+
+### Object/Blob Storage (S3) Serialization Choices
+
+Since S3 just stores bytes with a key and doesn't enforce structure, the application decides the serialization format entirely:
+- Plain **JSON files** for configuration, small documents, logs.
+- **Compressed formats** (gzip, Snappy) to reduce storage/transfer cost for large text-based payloads.
+- **Parquet/Avro** for structured, queryable datasets.
+- **Native binary formats** (images, video, model checkpoints, pickled/serialized ML models) stored as opaque blobs, with the application responsible for correct encode/decode logic on both write and read paths.
+
+
+### Practical Lambda Example: Round-Trip Serialization
+
+```python
+import json
+import boto3
+from decimal import Decimal
+from boto3.dynamodb.conditions import Key
+
+table = boto3.resource("dynamodb").Table("Orders")
+
+def handler(event, context):
+    body = json.loads(event["body"])              # deserialize incoming JSON (API Gateway)
+    item = {
+        "orderId": body["orderId"],
+        "total": Decimal(str(body["total"]))       # convert float → Decimal for DynamoDB
+    }
+    table.put_item(Item=item)                      # boto3 serializes to DynamoDB format
+
+    response = table.get_item(Key={"orderId": body["orderId"]})
+    stored_item = response["Item"]                 # boto3 deserializes back to a dict
+    stored_item["total"] = float(stored_item["total"])  # convert Decimal → float for JSON
+
+    return {"statusCode": 200, "body": json.dumps(stored_item)}  # serialize outgoing JSON
+```
+
+### Common Exam-Relevant Gotchas
+
+- **DynamoDB's resource-level SDK API (Python `boto3.resource`, high-level clients in other SDKs) handles serialization/deserialization automatically**, while the **low-level client API requires manually wrapping values in typed attribute descriptors (`S`, `N`, `M`, etc.)** — recognize which API a code sample is using.
+- **Python `float` values are rejected by boto3's DynamoDB resource API** — must convert to `Decimal` before writes, and back to `float`/`int` for JSON responses (since `Decimal` isn't natively JSON-serializable either).
+- **Binary data must be base64-encoded** when passed through JSON-based transports (API Gateway, SNS, SQS message bodies).
+- For **large-scale analytics pipelines**, converting JSON/CSV to **Parquet/ORC** (often via Glue or Firehose format conversion) is a standard, frequently tested optimization for both storage cost and query performance in S3-based data lakes.
+- **Schema evolution** matters for long-lived serialized data — formats like Avro carry an embedded schema and support evolving fields more gracefully than raw JSON or fixed binary structs, relevant when data stored today must remain readable by future code versions.
+
 ## 3.6 Use, manage, and maintain data stores
+
+### Definition
+
+**Using, managing, and maintaining data stores** covers the operational lifecycle of an AWS-hosted database or storage service beyond initial data modeling — provisioning capacity, applying updates and patches, monitoring health, backing up and restoring data, controlling access, and scaling the store as demand changes. For application developers, this means understanding which of these responsibilities AWS handles automatically (as part of a managed service) versus which configuration choices and operational tasks remain the developer/operator's responsibility.
+
+
+### Provisioning and Capacity Management
+
+#### DynamoDB
+- **On-Demand capacity mode**: no capacity planning required — DynamoDB scales automatically to match traffic; billed per request. Best for unpredictable or spiky workloads.
+- **Provisioned capacity mode**: you specify Read/Write Capacity Units (RCU/WCU); can be paired with **Auto Scaling** (adjusts provisioned capacity within min/max bounds based on a target utilization percentage) to balance cost and performance.
+- Switching between modes is supported (with some cooldown/limits) as workload patterns change.
+
+#### RDS / Aurora
+- Choose **instance class** (compute/memory) and **storage type** (General Purpose SSD, Provisioned IOPS, magnetic — legacy) based on workload.
+- **Aurora Serverless v2** scales compute capacity automatically within configured ACU (Aurora Capacity Unit) bounds, removing manual instance-sizing decisions for variable workloads.
+- **Read replicas** can be added/removed to scale read throughput horizontally.
+
+#### ElastiCache
+- Choose node type/size and cluster topology (cluster mode enabled/disabled for Redis) up front; scaling requires resizing nodes or adding shards, which can involve some downtime or careful online resizing depending on engine/mode.
+
+
+### Patching and Version Management
+
+- **RDS** (non-Aurora engines): AWS manages OS-level patching; you control the **database engine minor/major version** and **maintenance window** during which patches are applied. Minor version upgrades can often be automatic; major version upgrades require an explicit action and testing due to potential breaking changes.
+- **Aurora**: similar model, with in-place minor version upgrades and blue/green deployment support for safer major version upgrades.
+- **DynamoDB**: fully managed — no OS/engine patching is exposed to the customer at all; it's entirely AWS's operational responsibility.
+- **Self-managed databases on EC2**: full patching responsibility falls on the customer (OS and database engine) — a common point of contrast in shared-responsibility-model questions.
+
+
+### Backup and Restore
+
+| Service | Backup Mechanism |
+|---|---|
+| **DynamoDB** | **On-demand backups** (full table snapshot, retained until deleted) and **Point-in-Time Recovery (PITR)** (continuous backups enabling restore to any second in the last 35 days) |
+| **RDS/Aurora** | **Automated backups** (daily snapshot + transaction logs, enabling point-in-time restore within the retention window, up to 35 days) and **manual DB snapshots** (retained until explicitly deleted) |
+| **S3** | **Versioning** (retains prior object versions) combined with **lifecycle rules**; **Cross-Region Replication** for additional durability/DR |
+| **ElastiCache (Redis)** | Automatic and manual **snapshots** (Redis only — Memcached has no native persistence/backup) |
+
+A restore from an RDS/Aurora automated backup or snapshot creates a **new DB instance** — it does not restore in place, which affects endpoint/connection-string management in application design.
+
+
+### Monitoring and Health
+
+- **CloudWatch metrics** per service: DynamoDB (`ConsumedReadCapacityUnits`, `ThrottledRequests`, `SystemErrors`), RDS (`CPUUtilization`, `FreeStorageSpace`, `DatabaseConnections`, `ReplicaLag`), ElastiCache (`CacheHitRate`, `Evictions`, `CurrConnections`).
+- **CloudWatch Alarms** trigger notifications (SNS) or automated actions (e.g., Auto Scaling policy changes) based on threshold breaches.
+- **RDS Performance Insights** / **DynamoDB Contributor Insights**: deeper, query/key-level performance visibility beyond aggregate metrics — useful for diagnosing slow queries or hot partitions in production.
+- **Enhanced Monitoring (RDS)**: OS-level metrics (CPU, memory, disk, process list) at higher granularity than standard CloudWatch metrics.
+
+
+### Access Control and Security Maintenance
+
+- **IAM policies** control who/what can call the data store's API (DynamoDB API actions, RDS API for administrative actions).
+- **Database-native authentication** (username/password, or **IAM database authentication** for RDS/Aurora MySQL and PostgreSQL, which issues short-lived auth tokens instead of static passwords) controls actual data-plane access.
+- **Encryption at rest**: enabled via AWS-managed or customer-managed KMS keys; for RDS, encryption **must be set at creation time** and cannot be enabled retroactively on an existing unencrypted instance (requires snapshot → encrypted copy → restore).
+- **Encryption in transit**: enforced via SSL/TLS connection requirements (e.g., RDS's `rds.force_ssl` parameter, DynamoDB's HTTPS-only endpoints).
+- **Secrets rotation**: **AWS Secrets Manager** can automatically rotate RDS/Aurora database credentials on a schedule, reducing long-lived static credential risk — commonly paired with Lambda-based rotation functions (many AWS-provided out of the box for RDS engines).
+- **VPC security groups and subnet placement** control network-level access to RDS/ElastiCache instances (see also 2.1 for Lambda-side VPC access considerations).
+
+
+### Maintenance Windows and Multi-AZ
+
+- **Maintenance windows** (RDS/Aurora, ElastiCache) let you control **when** AWS applies patches/updates, minimizing impact on peak traffic.
+- **Multi-AZ deployments** (RDS) maintain a synchronously replicated standby in a different AZ, providing automatic failover during instance failure or maintenance — distinct from read replicas (asynchronous, for read scaling, not automatic failover targets by default, though a replica can be manually promoted).
+- **DynamoDB Global Tables** and **Aurora Global Database** extend this concept across **regions** rather than just AZs, for disaster recovery and low-latency global reads.
+
+
 ## 3.7 Manage data lifecycles
+
+### Definition
+
+**Managing data lifecycles** means applying policies that automatically move, transform, expire, or delete data as it ages or as its usage pattern changes — without requiring manual, ongoing intervention. Data typically becomes less frequently accessed over time ("hot" → "warm" → "cold" → "archive"), and different AWS storage/data services provide built-in lifecycle mechanisms so an application can optimize for cost, compliance, and performance automatically rather than through custom cron jobs or manual cleanup scripts.
+
+
+### Amazon S3 — Lifecycle Rules and Storage Classes
+
+S3 **Lifecycle configuration** lets you define rules, per prefix or tag, that automatically:
+- **Transition** objects to a cheaper storage class after a set number of days.
+- **Expire** (delete) objects after a set number of days.
+- Clean up **incomplete multipart uploads** and **noncurrent versions** (when versioning is enabled).
+
+#### Storage class progression (typical lifecycle path)
+
+```
+S3 Standard → S3 Standard-IA → S3 Glacier Instant Retrieval
+           → S3 Glacier Flexible Retrieval → S3 Glacier Deep Archive → (expire/delete)
+```
+
+```json
+{
+  "Rules": [
+    {
+      "ID": "ArchiveOldLogs",
+      "Filter": {"Prefix": "logs/"},
+      "Status": "Enabled",
+      "Transitions": [
+        {"Days": 30, "StorageClass": "STANDARD_IA"},
+        {"Days": 90, "StorageClass": "GLACIER"}
+      ],
+      "Expiration": {"Days": 365}
+    }
+  ]
+}
+```
+
+#### S3 Intelligent-Tiering
+- Automatically moves objects between access tiers (Frequent, Infrequent, Archive Instant Access, and optionally Archive/Deep Archive tiers) based on **observed access patterns**, without needing explicit day-based rules — useful when access patterns are unpredictable.
+
+
+### Amazon DynamoDB — Time to Live (TTL)
+
+- **TTL** lets you designate a Number attribute (storing a Unix epoch timestamp) on each item; DynamoDB automatically **deletes the item** shortly after that timestamp passes, at no additional write-capacity cost.
+- Deletion isn't instantaneous — items are typically removed within **48 hours** of their TTL timestamp (background process), so applications needing exact-time deletion should filter expired-but-not-yet-purged items in their own read logic if precision matters.
+- **DynamoDB Streams can capture TTL deletions** — useful for archiving expired items to S3 before they're purged, or triggering downstream cleanup logic via Lambda.
+- Common use cases: session data, temporary tokens, event/log data with a defined retention period, shopping cart expiration.
+
+```python
+import time
+
+table.put_item(Item={
+    "sessionId": "abc123",
+    "data": "...",
+    "expiresAt": int(time.time()) + 3600  # TTL: 1 hour from now
+})
+```
+
+
+### Amazon RDS / Aurora — Backup Retention and Snapshot Lifecycle
+
+- **Automated backup retention period** (1–35 days) controls how long point-in-time recovery is available; older automated backups age out automatically.
+- **Manual snapshots** persist indefinitely until explicitly deleted — no automatic lifecycle unless managed externally (e.g., via a Lambda function on a schedule, or **AWS Backup**).
+- **AWS Backup** provides a centralized way to define backup **lifecycle policies** (transition to cold storage, retention period, cross-region copy) across RDS, DynamoDB, EFS, and other supported services from one place, rather than configuring each service's native backup settings separately.
+
+
+### CloudWatch Logs — Retention Policies
+
+- Each **Log Group** has a configurable **retention setting** (from 1 day up to 10 years, or "Never Expire").
+- Without an explicit setting, logs are **retained indefinitely by default**, silently accumulating storage cost — a common real-world (and exam) gotcha.
+- Logs can be exported to S3 (and then transitioned/archived via S3 lifecycle rules) for cheaper long-term retention than CloudWatch Logs' native storage pricing.
+
+
+### Event/Message-Based Expiration
+
+- **SQS message retention**: configurable from 60 seconds to 14 days; messages not consumed within that window are automatically deleted.
+- **SNS**: no message retention/replay by default (fire-and-forget); undelivered messages to failed endpoints may be retried per a delivery policy but are not indefinitely stored.
+- **Kinesis Data Streams retention**: default 24 hours, extendable up to 365 days (long-term/extended retention), controlling how long a consumer can "rewind" and reprocess data.
+
+
+### Choosing the Right Mechanism
+
+| Requirement | Mechanism |
+|---|---|
+| Automatically expire individual database records | DynamoDB TTL |
+| Move infrequently accessed files to cheaper storage over time | S3 Lifecycle rules (or Intelligent-Tiering for unpredictable access) |
+| Control how long point-in-time restore is available for a relational DB | RDS/Aurora automated backup retention period |
+| Centralized, cross-service backup lifecycle and retention/compliance policy | AWS Backup |
+| Prevent unbounded log storage growth | CloudWatch Logs retention setting |
+| Control replay/reprocessing window for a stream | Kinesis retention period configuration |
+
+
 ## 3.8 Data caching services
 ## 3.9 Specialized data storage based on access patterns
 
