@@ -1423,7 +1423,7 @@ By default, a Lambda function is **not** in your VPC. It can reach the public in
 
 ### Required Configuration
 
-### 1. Subnets
+#### 1. Subnets
 - Choose **at least two subnets in different Availability Zones** for high availability. Lambda picks an AZ/subnet per ENI; if one AZ has no IP capacity, invocations can fail.
 - Subnets can be private or public, but a Lambda ENI in a public subnet still does **not** get a public IP — Lambda ENIs never receive one automatically.
 
@@ -1431,7 +1431,7 @@ By default, a Lambda function is **not** in your VPC. It can reach the public in
 - Control **outbound** traffic from the function (and inbound, if something needs to call back to the ENI, which is rare).
 - Must allow egress to whatever you're connecting to (e.g., port 5432 to an RDS Postgres instance) and to any NAT gateway/VPC endpoint used for AWS API calls.
 
-### 3. IAM Permissions
+#### 3. IAM Permissions
 The execution role needs permission to manage ENIs on your behalf:
 ```json
 {
