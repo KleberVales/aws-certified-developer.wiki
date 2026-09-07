@@ -2070,6 +2070,101 @@ def handler(event, context):
 
 ## 2.7 Use Lambda functions to process and transform data in near real-time
 
+### Definition
+
+**Near real-time data processing with Lambda** refers to using Lambda as the compute layer that consumes continuously arriving data — from streaming or messaging services — and transforms, enriches, filters, or routes it with low latency (typically seconds, not batch-job hours). Unlike a traditional batch ETL job that runs on a schedule against data at rest, Lambda here is invoked automatically as new records arrive, processing them in small batches shortly after they're produced.
+
+This differs from the "invoke Lambda directly with a single event" model (2.5) in that the focus is on **continuous, high-volume, ordered or semi-ordered data streams**, and the patterns for scaling, ordering, and failure handling specific to that context.
+
+
+### Core Streaming/Messaging Sources
+
+| Source | Ordering | Typical Use |
+|---|---|---|
+| **Amazon Kinesis Data Streams** | Ordered per shard (per partition key) | Clickstream analytics, IoT telemetry, log aggregation |
+| **Amazon DynamoDB Streams** | Ordered per partition key | Reacting to table changes (CDC-style processing) |
+| **Amazon MSK / self-managed Kafka** | Ordered per partition | High-throughput event pipelines, integrating with existing Kafka ecosystems |
+| **Amazon SQS** | FIFO queues ordered per message group; standard queues unordered | Decoupled task processing, near-real-time but not strictly stream-shaped |
+| **Amazon Kinesis Data Firehose** | N/A — delivery service | Buffering + Lambda-based transformation before landing data in S3/OpenSearch/Redshift |
+
+
+### Pattern 1: Kinesis Data Streams → Lambda
+
+Lambda's **Event Source Mapping (ESM)** polls each shard and invokes your function with a batch of records.
+
+```python
+import base64
+import json
+
+def handler(event, context):
+    for record in event["Records"]:
+        payload = base64.b64decode(record["kinesis"]["data"])
+        data = json.loads(payload)
+        transform_and_forward(data)
+```
+
+Key tuning knobs:
+- **Batch size** — max records per invocation.
+- **Batch window** — max time to wait to fill a batch before invoking anyway (trade-off between latency and efficiency).
+- **Parallelization factor** — process up to 10 batches per shard concurrently (still preserves per-partition-key order within each parallel "lane").
+- **Starting position** — `TRIM_HORIZON` (from the oldest available record), `LATEST` (only new records), or a specific timestamp/sequence number.
+- **`ReportBatchItemFailures`** — allows partial-batch retry instead of retrying an entire batch when only some records fail (see 2.3), critical for avoiding "poison pill" records stalling a shard.
+
+
+### Pattern 2: Kinesis Data Firehose → Lambda (Transformation)
+
+Firehose can invoke Lambda **inline** to transform records before delivering them to a destination (S3, OpenSearch, Redshift, HTTP endpoint) — useful for format conversion (e.g., raw logs → structured JSON), enrichment, or filtering out unwanted records, without managing your own streaming consumer.
+
+```python
+import base64
+import json
+
+def handler(event, context):
+    output = []
+    for record in event["records"]:
+        payload = json.loads(base64.b64decode(record["data"]))
+        payload["processed"] = True
+        output.append({
+            "recordId": record["recordId"],
+            "result": "Ok",  # or "Dropped" / "ProcessingFailed"
+            "data": base64.b64encode(json.dumps(payload).encode()).decode()
+        })
+    return {"records": output}
+```
+Each record must be marked `Ok`, `Dropped`, or `ProcessingFailed` — Firehose handles buffering, retries, and final delivery.
+
+
+### Pattern 3: DynamoDB Streams → Lambda
+
+Reacts to item-level changes (INSERT/MODIFY/REMOVE) in near real-time — a common way to implement **change data capture (CDC)**, materialized views, search index syncing, or cross-region replication logic.
+
+```python
+def handler(event, context):
+    for record in event["Records"]:
+        if record["eventName"] == "INSERT":
+            new_item = record["dynamodb"]["NewImage"]
+            index_in_opensearch(new_item)
+        elif record["eventName"] == "REMOVE":
+            old_item = record["dynamodb"]["OldImage"]
+            remove_from_opensearch(old_item)
+```
+
+### Pattern 4: SQS → Lambda
+
+Not strictly "streaming" (no ordering guarantee unless FIFO), but a very common near-real-time processing pattern for decoupled workloads: producer pushes to a queue, Lambda consumes shortly after.
+- **Visibility timeout** should be ≥ 6x the function timeout (AWS recommendation) to avoid duplicate processing before the first invocation completes.
+- **FIFO queues** preserve order per message group and support exactly-once processing (within the queue's guarantees) — useful when ordering/deduplication matters.
+- Batch size and **maximum batching window** (added to reduce invocation count for lower-throughput queues) are tunable.
+
+
+### Common Data Transformation Tasks in These Pipelines
+
+- **Format conversion**: raw text/CSV logs → structured JSON or Parquet.
+- **Enrichment**: joining a stream record with reference data (e.g., a DynamoDB lookup table) before forwarding.
+- **Filtering**: dropping irrelevant records early (e.g., in Firehose transformation, returning `Dropped`) to reduce downstream storage/processing cost.
+- **Fan-out/routing**: publishing transformed records to multiple destinations (e.g., S3 for archival + OpenSearch for search + SNS for alerting) based on record content.
+- **Aggregation windows**: while Lambda itself is stateless per invocation, near-real-time aggregation (e.g., rolling counts) is typically done by writing incremental state to DynamoDB or by using **Kinesis Data Analytics / Managed Service for Apache Flink** alongside Lambda for true windowed stream processing.
+
 # 3. Use data stores in application development
 
 ## 3.1 High cardinality partition keys for balanced partition access
