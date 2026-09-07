@@ -1879,6 +1879,124 @@ fields @timestamp, @message
 ```
 
 ## 2.5 Integrate Lambda functions with AWS services
+
+### Definition
+
+**Integrating Lambda with AWS services** means configuring a function to be **triggered by** an AWS service (an event source), to **call out to** other AWS services from within its code, or both. Lambda's core value as a "glue" compute layer comes from these integrations — it lets you connect storage, messaging, database, API, and streaming services without managing servers, by reacting to events and orchestrating calls to the AWS SDK.
+
+Integrations fall into three broad categories: **event source integrations** (something invokes Lambda), **outbound SDK integrations** (Lambda code calls another service), and **destination/orchestration integrations** (Lambda's result routes to something else, e.g., Step Functions, EventBridge, or async destinations).
+
+
+### 1. Event Source Integrations (What Triggers Lambda)
+
+#### Push model (service invokes Lambda directly)
+
+The service calls the Lambda `Invoke` API itself. Examples:
+- **API Gateway / Application Load Balancer** — synchronous, HTTP request/response
+- **S3** — asynchronous, object created/removed events
+- **SNS** — asynchronous, pub/sub fan-out
+- **EventBridge** — asynchronous, rule-matched events (scheduled or event-pattern based)
+- **CloudWatch Alarms/Logs subscription filters** — asynchronous
+
+```yaml
+# SAM example: S3 trigger
+MyFunction:
+  Type: AWS::Serverless::Function
+  Properties:
+    Events:
+      S3Upload:
+        Type: S3
+        Properties:
+          Bucket: !Ref MyBucket
+          Events: s3:ObjectCreated:*
+```
+
+#### Poll model (Lambda's internal poller reads from the source)
+
+Lambda maintains an **Event Source Mapping (ESM)** that polls the source and invokes your function with a batch of records:
+- **Amazon SQS** (standard and FIFO queues)
+- **Amazon Kinesis Data Streams**
+- **Amazon DynamoDB Streams**
+- **Amazon MSK / self-managed Kafka**
+- **Amazon MQ**
+
+```bash
+aws lambda create-event-source-mapping \
+  --function-name myFunction \
+  --event-source-arn arn:aws:sqs:us-east-1:123456789012:myQueue \
+  --batch-size 10
+```
+
+Key ESM tuning knobs: **batch size**, **batch window (maximum batching window in seconds)**, **parallelization factor** (Kinesis/DynamoDB Streams — process multiple batches per shard concurrently), and **starting position** (Kinesis/DynamoDB Streams).
+
+### 2. Outbound Integrations (Lambda Calling Other Services)
+
+Lambda code uses the **AWS SDK** (boto3, AWS SDK for JavaScript, etc.) to call other services directly. Common examples:
+
+```python
+import boto3
+
+s3 = boto3.client("s3")
+dynamodb = boto3.resource("dynamodb")
+sns = boto3.client("sns")
+sqs = boto3.client("sqs")
+
+def handler(event, context):
+    # Read from S3
+    obj = s3.get_object(Bucket="my-bucket", Key=event["key"])
+
+    # Write to DynamoDB
+    dynamodb.Table("Orders").put_item(Item={"id": event["id"]})
+
+    # Publish a notification
+    sns.publish(TopicArn="arn:aws:sns:...:orders-topic", Message="Order processed")
+
+    return {"statusCode": 200}
+```
+
+This requires the function's **execution role** to have IAM permissions for each target service/action (least privilege — grant only the specific actions/resources needed).
+
+### 3. Destinations and Orchestration
+
+#### Asynchronous invocation destinations
+
+Route the **result** (success or failure) of an async invocation to another service without extra code:
+```bash
+aws lambda put-function-event-invoke-config \
+  --function-name myFunction \
+  --destination-config '{
+    "OnSuccess": {"Destination": "arn:aws:sns:...:success-topic"},
+    "OnFailure": {"Destination": "arn:aws:sqs:...:failure-queue"}
+  }'
+```
+Supported destinations: **SNS, SQS, Lambda, EventBridge**.
+
+#### AWS Step Functions
+
+Lambda functions are commonly used as individual **states/tasks** inside a Step Functions state machine, letting you compose multi-step workflows (sequential, parallel, branching, retry/catch) out of smaller functions rather than one large monolithic function.
+
+#### Amazon EventBridge
+
+Lambda can both be **triggered by** EventBridge rules (scheduled cron jobs, or event-pattern matches from other AWS services/custom apps) and **publish custom events to** an EventBridge bus for other consumers to react to — a common decoupling pattern.
+
+#### Lambda Function URLs
+
+A simpler alternative to API Gateway for direct HTTPS invocation of a single function, useful for lightweight webhooks without needing a full API Gateway integration.
+
+
+### 4. Common Integration Patterns
+
+| Pattern | Services Involved |
+|---|---|
+| REST/HTTP API backend | API Gateway → Lambda → DynamoDB/RDS |
+| File processing pipeline | S3 (upload) → Lambda → Rekognition/Textract → DynamoDB/S3 (output) |
+| Stream processing | Kinesis/DynamoDB Streams → Lambda → OpenSearch/S3/Redshift |
+| Pub/sub fan-out | SNS → multiple Lambda subscribers |
+| Decoupled async processing | SQS → Lambda (with visibility timeout ≥ function timeout) |
+| Scheduled jobs | EventBridge Scheduler/rule (cron) → Lambda |
+| Workflow orchestration | Step Functions → multiple Lambda tasks |
+| Real-time notifications | Lambda → SNS/SES → end users |
+
 ## 2.6 Tuning Lambda functions for optimal performance
 ## 2.7 Use Lambda functions to process and transform data in near real-time
 
