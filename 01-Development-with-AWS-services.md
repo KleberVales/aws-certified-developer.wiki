@@ -1998,6 +1998,76 @@ A simpler alternative to API Gateway for direct HTTPS invocation of a single fun
 | Real-time notifications | Lambda → SNS/SES → end users |
 
 ## 2.6 Tuning Lambda functions for optimal performance
+
+### Definition
+
+**Performance tuning for Lambda** is the practice of adjusting a function's configuration and code to minimize latency (especially cold-start latency), maximize throughput, and control cost — since Lambda billing and performance are directly tied to **memory allocation, concurrency settings, package size, and runtime initialization behavior**. Because Lambda abstracts away the underlying server, tuning happens through a smaller, well-defined set of levers rather than traditional OS/hardware tuning.
+
+
+### 1. Memory and CPU
+
+- Memory is the **primary performance lever** in Lambda: CPU, network bandwidth, and disk I/O are allocated **proportionally to the memory setting** — you cannot configure CPU independently.
+- Increasing memory can **reduce duration** enough that total cost stays flat or even drops, despite the higher per-ms price, because billed cost = memory × duration.
+- **AWS Lambda Power Tuning** (an open-source, AWS-provided Step Functions-based tool) runs a function at multiple memory settings and graphs the cost/duration trade-off to find the optimal setting empirically.
+- At **1,769 MB**, a function gets the equivalent of **one full vCPU**; above that, it can get more than one vCPU (multi-threading/multi-process code can benefit further).
+
+
+### 2. Cold Starts and Init Duration
+
+A **cold start** happens when Lambda must create a new execution environment: download code, start the runtime, and run Init-phase code (imports, global setup) before the handler runs.
+
+#### Reducing cold start impact:
+
+- **Minimize package size** — smaller deployment packages (.zip) or container images download and initialize faster. Remove unused dependencies; use targeted imports rather than importing entire large SDKs when only one client is needed.
+- **Lazy-load rarely used dependencies** inside the handler (not at module/global scope) if they're only needed on some code paths, so Init stays fast for the common path.
+- **Use Provisioned Concurrency** to pre-initialize execution environments ahead of demand, eliminating cold starts entirely for that reserved capacity — commonly used for latency-sensitive, user-facing APIs with predictable/spiky traffic.
+- **Use SnapStart** (Java, and now available for other runtimes in some regions) — takes a snapshot of an initialized execution environment (after Init phase) and restores from it on cold start instead of running Init from scratch, dramatically cutting cold-start time for JVM-based functions in particular.
+- Choose **lighter-weight runtimes** where cold start is critical — e.g., Python/Node.js/Go generally cold-start faster than Java/.NET, all else equal.
+- Keep the **execution role's policy small and simple** and avoid unnecessary work at Init (e.g., don't make blocking network calls in global scope unless truly needed for every invocation).
+
+#### Provisioned Concurrency vs. Reserved Concurrency (don't confuse these — common exam trap):
+
+| | Provisioned Concurrency | Reserved Concurrency |
+|---|---|---|
+| Purpose | Pre-warms execution environments to avoid cold starts | Caps (and guarantees) the max concurrent executions for a function |
+| Effect on cold starts | Eliminates them for the provisioned amount | No effect on cold start; only limits/reserves scaling capacity |
+| Cost | Billed even when idle | No extra cost beyond normal invocation cost |
+| Typical use | Latency-sensitive synchronous APIs | Protecting downstream systems from too much concurrent load, or guaranteeing capacity away from other functions' shared pool |
+
+
+### 3. Concurrency and Scaling
+
+- Lambda scales by running **more concurrent execution environments**, not by making a single environment handle more requests (except where you explicitly enable multi-threading inside one invocation, which is uncommon).
+- **Reserved concurrency** sets both a **ceiling** (protects downstream systems, e.g., a database that can't handle unlimited connections) and, implicitly, a **guaranteed minimum** available to that function from the account's shared pool.
+- **Account/region-level concurrency limits** apply across all functions unless increased via a support request; a poorly tuned high-traffic function can "starve" other functions of concurrency if none of them have reserved concurrency set.
+- For **poll-based sources** (Kinesis, DynamoDB Streams), increasing the **parallelization factor** lets multiple batches per shard process concurrently, improving throughput without needing more shards.
+
+
+### 4. Code-Level Optimizations
+
+- **Reuse connections and clients across invocations** by initializing them at global/module scope (Init phase) rather than inside the handler — this avoids re-establishing a DB connection or SDK client on every warm invocation.
+
+```python
+import boto3
+
+# Created once per execution environment (Init), reused across warm invocations
+dynamodb = boto3.resource("dynamodb")
+
+def handler(event, context):
+    return dynamodb.Table("Orders").get_item(Key={"id": event["id"]})
+```
+- **Avoid unnecessary synchronous waits** — use async/parallel calls where the SDK/language supports it (e.g., `asyncio` in Python, `Promise.all` in Node.js) when making multiple independent downstream calls.
+- **Right-size timeouts** — a timeout set far higher than needed doesn't slow execution, but it can mask failures (functions hanging) and increase cost on error paths; set it close to the realistic worst-case duration.
+- **Minimize dependencies and use Lambda Layers** for shared/large libraries used by multiple functions, keeping each function's own deployment package small.
+- **Use compiled/ahead-of-time languages (Go, Rust) or SnapStart-eligible runtimes** where cold-start-sensitive workloads justify the added development complexity.
+
+
+### 5. Monitoring for Tuning Decisions
+
+- **CloudWatch metrics**: `Duration`, `Init Duration` (visible in the `REPORT` log line and as a separate metric), `ConcurrentExecutions`, `Throttles`, `IteratorAge` (for stream sources — indicates the consumer is falling behind).
+- **AWS X-Ray**: breaks down time spent in Init vs. handler vs. downstream calls, pinpointing exactly where latency is going.
+- **CloudWatch Lambda Insights**: an enhanced monitoring extension providing detailed system-level metrics (CPU, memory, network, file descriptors) per invocation.
+
 ## 2.7 Use Lambda functions to process and transform data in near real-time
 
 # 3. Use data stores in application development
