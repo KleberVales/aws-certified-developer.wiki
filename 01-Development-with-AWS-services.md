@@ -1612,6 +1612,132 @@ A common pattern for CI/CD pipelines and Infrastructure as Code:
 - This avoids stage-specific logic being hardcoded into the function and keeps a single code artifact promotable across environments.
 
 ## 2.3 Processing the lifecycle of events and errors using code
+
+### Definition
+
+The **Lambda execution lifecycle** is the sequence of phases a function goes through for each invocation — **Init** (cold start: download code, start runtime, run code outside the handler), **Invoke** (the handler runs against a specific event), and **Shutdown** (the execution environment is eventually frozen or terminated). **Error handling** in this context refers to how your code, and the Lambda service itself, detect, report, and react to failures at each of these phases — including retries, dead-letter routing, and partial-failure handling for stream and batch sources.
+
+Understanding this lifecycle is essential because Lambda's behavior on error (retry vs. not, how many times, what happens to the payload) differs significantly depending on **how the function was invoked**.
+
+---
+
+### The Three Phases
+
+#### 1. Init Phase (cold start only)
+- Runs once per new execution environment.
+- Code **outside** the handler function (imports, global variable initialization, SDK client creation, DB connection setup) runs here.
+- Has a combined timeout of 10 seconds (for the Init phase itself, separate from your configured function timeout).
+- Failures here (e.g., an exception importing a module, or a bad global-scope DB call) result in an **`Init` error**, and the invocation fails immediately without your handler ever running.
+
+```python
+import boto3
+
+# Runs once during Init — reused across warm invocations
+dynamodb = boto3.resource("dynamodb")
+table = dynamodb.Table("Orders")
+
+def handler(event, context):
+    # Runs every Invoke phase
+    return table.get_item(Key={"id": event["id"]})
+```
+
+#### 2. Invoke Phase
+- Runs your handler function against a specific event payload.
+- Bounded by your **configured function timeout** (max 15 minutes).
+- Errors here are **handler errors** — unhandled exceptions, explicit `raise`/`throw`, or a timeout.
+
+#### 3. Shutdown Phase
+- Happens when Lambda decides to reclaim the execution environment (idle expiration, deployment, scaling down).
+- You get a `SHUTDOWN` event if using **Lambda Extensions**; ordinary function code has no reliable hook here, so don't rely on shutdown-phase logic for critical cleanup (e.g., flushing buffered data) — do that synchronously within the handler instead, or use an extension.
+
+---
+
+### Invocation Types and Their Error/Retry Behavior
+
+This is the most exam-critical part of the topic:
+
+| Invocation Type | Examples | On Unhandled Error |
+|---|---|---|
+| **Synchronous** | API Gateway, ALB, direct `Invoke` call | Error is returned immediately to the caller; **no automatic retry** by Lambda — the caller must implement its own retry logic |
+| **Asynchronous** | S3, SNS, EventBridge, SES | Lambda automatically **retries twice** (3 total attempts) with a delay; after that, the event goes to a configured **Dead Letter Queue (DLQ)** or **on-failure destination**, if set |
+| **Poll-based / stream** | Kinesis, DynamoDB Streams, SQS | Lambda's internal poller retries the **batch** according to your configured retry settings; can be configured with **bisect on error**, **max retry attempts**, and **maximum record age**; unresolved batches can go to an **on-failure destination** (SQS queue configured on the Event Source Mapping) |
+
+#### Asynchronous invocation — destinations vs. DLQ
+- **On-failure/on-success Destinations** (SNS, SQS, Lambda, EventBridge) are the modern, preferred mechanism — they capture richer metadata (full invocation record, not just the raw payload) than a legacy DLQ.
+- **DLQ** (SQS or SNS attached directly to the function) is the older mechanism, still supported, capturing just the failed event payload.
+- You can configure both, but destinations are generally recommended going forward.
+
+#### Stream-based sources — partial batch failure handling
+For Kinesis, DynamoDB Streams, and SQS event source mappings, you can enable **`ReportBatchItemFailures`** so your function can tell Lambda exactly *which records in a batch* failed, letting Lambda retry only those instead of the whole batch:
+
+```python
+def handler(event, context):
+    failed_ids = []
+    for record in event["Records"]:
+        try:
+            process(record)
+        except Exception:
+            failed_ids.append({"itemIdentifier": record["messageId"]})
+    return {"batchItemFailures": failed_ids}
+```
+
+---
+
+### Handling Errors in Code
+
+#### Explicit error signaling
+```python
+def handler(event, context):
+    if "id" not in event:
+        # Unhandled exception = Lambda treats as invocation error
+        raise ValueError("Missing required field: id")
+    ...
+```
+
+```javascript
+exports.handler = async (event) => {
+  if (!event.id) {
+    throw new Error("Missing required field: id");
+  }
+};
+```
+
+#### Structured/custom errors
+Custom exception classes let downstream consumers (e.g., Step Functions `Catch` blocks) distinguish error types:
+```python
+class ValidationError(Exception):
+    pass
+
+class DownstreamServiceError(Exception):
+    pass
+
+def handler(event, context):
+    try:
+        validate(event)
+    except ValidationError as e:
+        # handled distinctly from unexpected failures
+        return {"statusCode": 400, "body": str(e)}
+```
+
+#### Retry logic for transient errors (within your code)
+For calls to flaky downstream services, implement your own retry/backoff (rather than relying solely on Lambda's outer retry, which re-runs the *entire* invocation):
+```python
+import time
+import botocore
+
+def call_with_retry(fn, max_attempts=3):
+    for attempt in range(1, max_attempts + 1):
+        try:
+            return fn()
+        except botocore.exceptions.ClientError:
+            if attempt == max_attempts:
+                raise
+            time.sleep(2 ** attempt)  # exponential backoff
+```
+
+#### Idempotency
+Because Lambda can retry (and, for asynchronous/stream invocations, may occasionally deliver a payload **more than once** even without an error, under "at-least-once" delivery), handler code that has side effects (writing to a DB, sending an email) should be **idempotent** — e.g., use a unique event/request ID as a conditional write key so re-processing the same event doesn't duplicate the effect.
+
 ## 2.4 Write and run test code using AWS tools and services
 ## 2.5 Integrate Lambda functions with AWS services
 ## 2.6 Tuning Lambda functions for optimal performance
