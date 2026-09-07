@@ -1739,6 +1739,145 @@ def call_with_retry(fn, max_attempts=3):
 Because Lambda can retry (and, for asynchronous/stream invocations, may occasionally deliver a payload **more than once** even without an error, under "at-least-once" delivery), handler code that has side effects (writing to a DB, sending an email) should be **idempotent** — e.g., use a unique event/request ID as a conditional write key so re-processing the same event doesn't duplicate the effect.
 
 ## 2.4 Write and run test code using AWS tools and services
+
+### Definition
+
+**Testing Lambda functions** means validating that handler code behaves correctly — for unit-level logic, integration with AWS services, and full end-to-end invocation behavior — before and after deployment. Because Lambda code runs in a managed, event-driven environment rather than a long-lived server, AWS provides specific tools (SAM CLI, the Lambda console test feature, AWS Toolkit for IDEs, X-Ray) and patterns (dependency injection, event mocking, local emulation) to make this practical without needing to deploy every change to test it.
+
+Testing generally happens at three levels: **unit tests** (pure code logic, no AWS calls), **local integration tests** (emulate the Lambda runtime and event sources locally), and **deployed/live tests** (invoke the real function in AWS and inspect real logs/traces).
+
+---
+
+### 1. Unit Testing (no AWS dependency)
+
+Standard language test frameworks are used, with AWS SDK calls **mocked** so tests run fast and don't touch real infrastructure.
+
+#### Python — `pytest` + `moto` (mocks AWS services) or `unittest.mock`
+```python
+import boto3
+from moto import mock_aws
+import pytest
+from my_function import handler
+
+@mock_aws
+def test_handler_creates_item():
+    dynamodb = boto3.resource("dynamodb", region_name="us-east-1")
+    dynamodb.create_table(
+        TableName="Orders",
+        KeySchema=[{"AttributeName": "id", "KeyType": "HASH"}],
+        AttributeDefinitions=[{"AttributeName": "id", "AttributeType": "S"}],
+        BillingMode="PAY_PER_REQUEST",
+    )
+    event = {"id": "123", "amount": 50}
+    result = handler(event, None)
+    assert result["statusCode"] == 200
+```
+
+#### Node.js — Jest with `aws-sdk-client-mock`
+```javascript
+const { mockClient } = require("aws-sdk-client-mock");
+const { DynamoDBClient, PutItemCommand } = require("@aws-sdk/client-dynamodb");
+const { handler } = require("../index");
+
+const ddbMock = mockClient(DynamoDBClient);
+
+test("handler puts item successfully", async () => {
+  ddbMock.on(PutItemCommand).resolves({});
+  const result = await handler({ id: "123" });
+  expect(result.statusCode).toBe(200);
+});
+```
+
+Good handler design for testability: keep the **handler thin**, push logic into separate, pure functions that don't directly call `boto3`/AWS SDK clients created inline, and inject clients so they can be swapped for mocks/stubs.
+
+---
+
+### 2. Local Invocation and Emulation — AWS SAM CLI
+
+The **AWS SAM CLI** is the primary AWS-provided tool for running and testing Lambda functions locally using Docker, without deploying.
+
+```bash
+# Invoke a function locally with a sample event file
+sam local invoke MyFunction --event events/order_created.json
+
+# Start a local API Gateway emulator (for HTTP-triggered functions)
+sam local start-api
+
+# Start a local Lambda service that responds like the real Invoke API
+sam local start-lambda
+```
+
+- Uses Docker images that replicate the actual Lambda execution environment (matching runtime version).
+- `sam local generate-event` can scaffold realistic sample event payloads for many event sources (S3, SNS, API Gateway, SQS, etc.):
+```bash
+sam local generate-event s3 put --bucket my-bucket --key my-file.txt > event.json
+```
+- Supports setting environment variables and debugging (`--debug-port`) for step-through debugging locally.
+
+---
+
+### 3. Testing in the Lambda Console
+
+The Lambda console's built-in **"Test"** feature lets you:
+- Create and save named test events (JSON payloads), including built-in templates for common event sources (S3 PUT, SNS, API Gateway proxy, DynamoDB Streams, etc.).
+- Invoke the deployed function synchronously and view the **response**, **duration**, **billed duration**, **memory used/configured**, and the **execution log** inline.
+- Useful for quick manual verification after a deploy, though it's a manual/live test against the real deployed function — not a substitute for automated tests in CI.
+
+---
+
+### 4. AWS Toolkit for IDEs
+
+The **AWS Toolkit** (VS Code, JetBrains, Visual Studio) integrates SAM CLI capabilities directly into the IDE:
+- Local invoke and step-through debugging directly from the editor.
+- CodeLens-style "Invoke locally" actions attached to your handler function.
+- Deploy directly from the IDE, then invoke/view logs against the deployed version.
+
+---
+
+### 5. Integration Testing Against Real AWS Resources
+
+For higher-fidelity tests, deploy to a **dedicated test/dev AWS account or stack** (via SAM/CDK/CloudFormation) and run automated tests that invoke the real function:
+
+```bash
+aws lambda invoke \
+  --function-name myFunction-test \
+  --payload file://event.json \
+  --cli-binary-format raw-in-base64-out \
+  response.json
+
+cat response.json
+```
+
+This validates real IAM permissions, real VPC routing, real downstream service behavior — things a local mock can't fully replicate.
+
+---
+
+### 6. Tracing and Diagnostics — AWS X-Ray
+
+- Enabling **Active Tracing** on a function captures a trace of the invocation, including time spent in Init, time spent in the handler, and time spent in downstream AWS SDK calls.
+- Useful during testing to spot bottlenecks (e.g., a slow DynamoDB call) or unexpected retry storms.
+- Enabled via console/CLI/IaC:
+```yaml
+MyFunction:
+  Type: AWS::Serverless::Function
+  Properties:
+    Tracing: Active
+```
+- Can be combined with the **X-Ray SDK** to add custom subsegments around specific pieces of logic for finer-grained timing during test runs.
+
+---
+
+### 7. Logs — Amazon CloudWatch Logs / Logs Insights
+
+- Every invocation's `print`/`console.log`/logger output, plus the automatic `START`/`END`/`REPORT` lines (with duration, memory used, init duration), goes to a CloudWatch Logs group per function.
+- **CloudWatch Logs Insights** lets you query across many invocations, useful in test/staging to check for error rates or performance regressions across a batch of test runs:
+```
+fields @timestamp, @message
+| filter @message like /ERROR/
+| sort @timestamp desc
+| limit 20
+```
+
 ## 2.5 Integrate Lambda functions with AWS services
 ## 2.6 Tuning Lambda functions for optimal performance
 ## 2.7 Use Lambda functions to process and transform data in near real-time
