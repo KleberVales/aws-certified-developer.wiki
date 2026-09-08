@@ -481,96 +481,62 @@ client = boto3.client("dynamodb", config=config)
 
 ## 1.6 Create, extend, and maintain APIs
 
-### Why This Matters
+### Definition
 
-Most AWS applications expose functionality through APIs. The exam expects you to know how to build APIs with **API Gateway**, choose the right API type, version and evolve APIs without breaking clients, and secure/manage them properly.
+An **API (Application Programming Interface)** is a set of rules and protocols that allows software components to communicate with each other. In the context of AWS-hosted applications, APIs are often built to expose functionality, integrate services, and enable external or internal clients to interact with cloud-based systems.
 
----
+### Core Concepts
 
-### Amazon API Gateway — API Types
+- **API creation**  
+  Designing endpoints, request/response formats, and authentication mechanisms. On AWS, this is commonly done using **Amazon API Gateway** or **AWS Lambda** with REST or GraphQL APIs.
 
-| Type | Description | Use Case |
-|---|---|---|
-| **REST API** | Full-featured API Gateway with request/response transformations, API keys, usage plans, caching. | Complex APIs needing fine-grained control, request validation, or legacy integration mapping. |
-| **HTTP API** | Lighter-weight, lower-latency, lower-cost alternative to REST APIs. | Simple proxy integrations (e.g., straight to Lambda), when advanced REST features aren't needed. |
-| **WebSocket API** | Enables two-way, persistent client-server communication. | Chat apps, real-time dashboards, live notifications. |
+- **API extension**  
+  Adding new endpoints, enhancing existing functionality, or integrating with additional AWS services (like DynamoDB, S3, or SNS) without breaking backward compatibility.
 
-- **Exam tip:** HTTP APIs are cheaper and faster but support fewer features than REST APIs (e.g., no built-in usage plans/API keys, limited request transformation) — know when each is appropriate.
-
----
-
-### Building and Extending APIs
-
-- **Resources and methods:** APIs are structured as resources (paths) with HTTP methods (GET, POST, PUT, DELETE, etc.) mapped to backend integrations (Lambda, HTTP endpoint, AWS service, mock).
-- **Integration types:**
-  - **Lambda proxy integration** — API Gateway passes the entire request to Lambda and returns Lambda's response directly; simplest and most common.
-  - **Lambda custom integration** — API Gateway maps/transforms the request/response using mapping templates (VTL) — more control, more complexity.
-  - **HTTP integration** — proxies to an existing HTTP endpoint (e.g., an ALB-fronted service).
-  - **AWS service integration** — calls an AWS service API directly (e.g., putting a message straight into SQS or Kinesis) without a Lambda in between.
-  - **Mock integration** — returns a static/mock response, useful for testing/prototyping before backend is ready.
-- **Extending an API:** add new resources/methods/paths for new functionality without necessarily changing existing ones — this is the safest way to extend without breaking clients.
+- **API maintenance**  
+  Ensuring APIs remain reliable, secure, and scalable. This includes versioning, monitoring with **Amazon CloudWatch**, and applying updates with minimal downtime.
 
 ---
 
-### API Versioning Strategies
+### Best Practices
 
-Extending an API safely over time requires a clear versioning approach:
+- **Versioning**  
+  Maintain multiple versions of an API to avoid breaking existing clients. Example: `/v1/users` vs `/v2/users`.
 
-| Strategy | Example | Notes |
-|---|---|---|
-| **URI versioning** | `/v1/orders`, `/v2/orders` | Simple, explicit, easy for clients to understand. Common with API Gateway stages. |
-| **Header versioning** | `Accept: application/vnd.myapi.v2+json` | Keeps URLs clean; requires clients to set headers correctly. |
-| **Query parameter versioning** | `/orders?version=2` | Simple but less RESTful/clean. |
-| **Stage-based versioning (API Gateway specific)** | `dev`, `test`, `prod` stages, each potentially pointing to different Lambda aliases/versions | Useful for deployment lifecycle management, not just API version semantics. |
+- **Authentication & Authorization**  
+  Use **AWS IAM**, **Cognito**, or OAuth 2.0 for secure access control.
 
-- **Backward-compatible changes** (adding optional fields, adding new endpoints) generally don't require a new version.
-- **Breaking changes** (removing/renaming fields, changing required parameters, changing response structure) generally require a new version so existing clients aren't broken.
+- **Documentation**  
+  Provide clear API docs using tools like **Swagger/OpenAPI** to help developers consume your API effectively.
 
----
+- **Monitoring & Logging**  
+  Track usage, latency, and errors with **CloudWatch** and **X-Ray**.
 
-### Deployment and Stages
-
-- **Stages** in API Gateway represent different deployment environments (e.g., `dev`, `staging`, `prod`), each with its own configuration, throttling settings, and stage variables.
-- **Stage variables** act like environment variables for a stage — e.g., pointing a stage to a specific Lambda alias, allowing the same API definition to route to different backend versions per stage.
-- **Canary deployments** — API Gateway supports shifting a percentage of traffic to a new deployment before fully cutting over, useful for safely rolling out API changes.
-- **Lambda aliases + versions** pair naturally with API Gateway stages/canary deployments to control which backend code version handles traffic.
+- **Scalability**  
+  Use **serverless architectures** (Lambda + API Gateway) or **containerized services** (ECS/EKS) to handle variable workloads.
 
 ---
 
-### Securing APIs
+### Example: Creating a REST API with AWS Lambda & API Gateway
 
-| Mechanism | Purpose |
-|---|---|
-| **IAM authorization** | Restrict API access to specific IAM users/roles (SigV4-signed requests). |
-| **Cognito User Pools authorizer** | Authenticate end users via Cognito-issued JWT tokens. |
-| **Lambda authorizer (custom)** | Custom logic to validate tokens/credentials (e.g., third-party OAuth tokens) and return an IAM policy. |
-| **API keys + usage plans** | Identify and throttle/rate-limit individual clients (not for strong authentication — used more for usage tracking/throttling). |
-| **Resource policies** | Control which AWS accounts/VPCs/IPs can invoke the API. |
-| **WAF (AWS WAF) integration** | Protect against common web exploits (SQL injection, XSS) and enable rate-based rules. |
+```python
+import json
 
----
+def lambda_handler(event, context):
+    # Example endpoint: GET /hello
+    return {
+        "statusCode": 200,
+        "body": json.dumps({"message": "Hello from AWS Lambda!"})
+    }
+```
 
-### Throttling and Quotas
-
-- **Account-level and API/stage-level throttling** — API Gateway enforces request rate limits (requests per second) and burst limits (token bucket algorithm) to protect backend services.
-- **Usage plans** — associate API keys with specific throttle and quota limits (e.g., 1,000 requests/day per client) for tiered access (free vs. paid customers).
-- Returning **HTTP 429 (Too Many Requests)** when limits are exceeded — client code should implement backoff/retry logic in response.
+This function can be deployed behind **Amazon API Gateway**, exposing it as an HTTPS endpoint.
 
 ---
 
-### Monitoring and Maintaining APIs
+### Why It Matters
+Creating, extending, and maintaining APIs is fundamental for building **cloud-native applications**. APIs act as the glue between microservices, third-party integrations, and client applications, ensuring flexibility and scalability in AWS-hosted systems.
 
-- **CloudWatch metrics** — API Gateway automatically emits metrics like `Count`, `4XXError`, `5XXError`, `Latency`, `IntegrationLatency`.
-- **CloudWatch Logs / access logging** — configure detailed execution logs and access logs for troubleshooting and auditing.
-- **X-Ray tracing** — enable to trace a request through API Gateway into Lambda/downstream services for latency/error diagnosis.
-- **API Gateway caching** — cache responses at the stage level to reduce backend load and improve latency for frequently requested, slow-changing data.
-
----
-
-### Request Validation and Transformation
-
-- **Request validation** — API Gateway can validate incoming requests (required parameters, body schema) before they even reach the backend, reducing unnecessary invocations for malformed requests.
-- **Mapping templates (VTL)** — transform request/response payloads between the client format and the backend's expected format, useful when integrating with legacy backends or AWS service integrations.
 
 
 ## 1.7 Unit tests in development environments
