@@ -906,7 +906,7 @@ except ClientError as e:
 - A common exam scenario: application code fails with an `AccessDenied`/`ClientError` despite correct code — the fix is usually an IAM policy adjustment, not a code change.
 
 
-## 1.10 Handle Streaming Data Using AWS Services 
+## 1.10 Manage streaming data using AWS services
 
 ### Definition
 
