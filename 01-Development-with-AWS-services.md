@@ -1381,6 +1381,42 @@ AWS Lambda is a serverless computing service from AWS, where you run code withou
 - Pay-as-you-go billing: you pay for the number of invocations and execution time (in milliseconds), not for idle server time.
 - Managed high availability: AWS automatically distributes executions across multiple Availability Zones.
 
+**What you send to Lambda:**
+
+- The code (runtime: Python, Node.js, Java, etc.),
+- The configuration (memory, timeout, environment variables, layers),
+- The trigger (API Gateway, S3, SQS, EventBridge, etc.),
+- The permissions (IAM execution role).
+
+AWS takes care of the rest: provisioning, scaling, patching, isolation.
+
+### Accessing private resources in your VPC
+
+<p align="justify">To access private resources in your VPC, you need to "connect" the Lambda function to your VPC and correctly configure the permissions for the execution function and the security group.</p>
+
+**Core Principle: Hyperplane ENI and IAM Permissions**
+
+<p align="justify">By default, Lambda functions run in a Lambda-managed VPC and do not have access to their own VPC. To access private resources, you must associate the function with the specified VPC and select private subnets and security groups.</p>
+
+<p align="justify">The underlying implementation mechanism is that the Lambda service creates a Hyperplane Elastic Network Interface (Hyperplane ENI) in your subnet, which serves as a network bridge between the function and the VPC resources. For Lambda to create this ENI, the function's execution role must have the relevant EC2 permissions. The simplest way is to attach the AWSLambdaVPCAccessExecutionRole managed policy.</p>
+
+**Security Best Practices: Principle of Least Privilege**
+
+<p align="justify">The AWSLambdaVPCAccessExecutionRole policy contains permissions to create and delete ENIs. However, your function code also inherits these permissions, meaning your business code can implicitly call EC2 APIs (e.g., delete ENIs) that you don't want it to have permission for.</p>
+
+<p align="justify">The best practice is to add an explicit deny policy to the execution role, using the lambda:SourceFunctionArn condition key, allowing only the Lambda service itself to perform these EC2 operations (to create ENIs), denying calls initiated by the function code.</p>
+
+**Crucial Distinction: Internet Access vs. Access to Private Resources**
+
+<p align="justify">Connecting the function to a public subnet does not grant the function internet access. If the function is only connected to a VPC, it will lose its original ability to directly access the public internet. If you need to access both private resources in the VPC and the public internet, you will need to configure a NAT Gateway in the VPC and route traffic from the private subnet to the NAT Gateway.</p>
+
+**Other Important Points**
+
+<p align="justify">Private Subnets: To access private resources, select private subnets. If you select a public subnet, the function will not yet have a public IP address and will not be able to access the internet.</p>
+
+<p align="justify">ENI Reuse: If multiple functions are configured with the same subnet and security group combination, Lambda will reuse the same Hyperplane ENI to reduce creation overhead and cold startup time.</p>
+
+<p align="justify">Startup Status: When configuring a VPC for the first time, the function will be in the Pending state until the Hyperplane ENI is created, at which point it cannot be invoked until the configuration is complete and it transitions to the Active state.</p>
 
 ## 2.2 Configuring Lambda functions by defining variables and environment parameters
 
