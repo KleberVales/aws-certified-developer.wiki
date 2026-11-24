@@ -1420,112 +1420,69 @@ AWS takes care of the rest: provisioning, scaling, patching, isolation.
 
 ## 2.2 Configuring Lambda functions by defining variables and environment parameters
 
-### Definition
+### Lambda functions
 
-**Lambda environment variables** are key-value pairs stored in a function's configuration (separate from its code) that are made available to the function's runtime process at invocation time. They let you change a function's behavior — connection strings, feature flags, log levels, resource ARNs, third-party API endpoints, etc. — without editing or redeploying code. In most runtimes they are exposed as standard OS environment variables (e.g., `os.environ` in Python, `process.env` in Node.js).
+<p align=”justify”>Lambda functions are blocks of code that you write and run on the AWS Lambda platform, and they are not stored within your VPC. Lambda is a fully managed serverless computing service provided by AWS, where your code runs in a secure and isolated runtime environment, automatically created and managed by the Lambda service.</p>
 
-They are one of several ways to configure a function; the others (memory, timeout, concurrency, VPC settings, layers) are covered elsewhere, but environment variables are specifically the mechanism for passing **application-level configuration and secrets references** into your code.
+**Where is the function located?**
 
----
+<p align=”justify”>Storage location: After you create a function in the AWS Lambda console, upload the code, and configure it, it becomes a Lambda service resource, belonging to the AWS Lambda service, not your VPC account.</p>
 
-### Setting Environment Variables
+<p align=”justify”>Execution environment: When the function is triggered, Lambda automatically allocates an isolated execution environment for it. This environment can be reused (i.e., "hot boot"), but AWS fully manages its creation and destruction.</p>
 
-#### Console / CLI / IaC
-```bash
-aws lambda update-function-configuration \
-  --function-name myFunction \
-  --environment "Variables={STAGE=prod,LOG_LEVEL=INFO,TABLE_NAME=Orders}"
-```
+### Variables and Environment parameters
 
-In SAM/CloudFormation:
-```yaml
-MyFunction:
-  Type: AWS::Serverless::Function
-  Properties:
-    Environment:
-      Variables:
-        STAGE: prod
-        LOG_LEVEL: INFO
-        TABLE_NAME: Orders
-```
+<p align=”justify”>"Variables" and "environment parameters" essentially refer to the same thing: Lambda Environment Variables. These are a set of key-value pairs stored in the function's configuration, and their main purpose is to allow you to adjust the function's behavior without modifying the code.</p>
 
-#### Reading them in code
-```python
-import os
+**key-value pairs**
 
-STAGE = os.environ["STAGE"]
-LOG_LEVEL = os.environ.get("LOG_LEVEL", "WARN")   # default if not set
+<p align=”justify”>In the Lambda configuration, you can define custom key-value pairs (such as DB_HOST and LOG_LEVEL). The "variable" here refers to the key name, and the "parameter" refers to the specific value or the configuration as a whole. The Lambda runtime environment will pass these key-value pairs to your code, and you can read these values ​​using standard programming language methods (such as os.environ in Python or process.env in Node.js).</p>
 
-def handler(event, context):
-    table_name = os.environ["TABLE_NAME"]
-    ...
-```
+<p align=”justify”>It's important to note that, in addition to the variables you've customized, the Lambda runtime environment also automatically sets some system-reserved environment variables (such as AWS_REGION, AWS_LAMBDA_FUNCTION_NAME, etc.), which you cannot modify and which are used to provide information about the function's execution context.</p>
 
-```javascript
-exports.handler = async (event) => {
-  const stage = process.env.STAGE;
-  const tableName = process.env.TABLE_NAME;
-};
-```
+###  Configuring Lambda functions
 
----
+<p align=”justify”>This refers to the ability to change the function's behavior without modifying the code. This is done through key-value pairs (environment variables) stored in the function's configuration and accessible at runtime.</p>
 
-### Reserved / Predefined Environment Variables
+**Main Purpose**
 
-AWS automatically injects a set of variables you should never overwrite (names like `AWS_REGION`, `AWS_LAMBDA_FUNCTION_NAME`, `AWS_LAMBDA_FUNCTION_MEMORY_SIZE`, `AWS_EXECUTION_ENV`, `_HANDLER`, `AWS_LAMBDA_LOG_GROUP_NAME`). Attempting to set a variable with one of these reserved names in your own configuration will cause an error — this is a common exam trap.
+<p align=”justify”>The main goal is to externalize settings that vary between environments (development, testing, production). This allows you to use the same function code to connect to different databases, define distinct log levels, or point to specific S3 buckets, simply by changing environment variables, without needing to redeploy the code.</p>
 
----
+**How it Works**
 
-### Encryption
+<p align=”justify”>Storage and Access: Variables are stored in the function version configuration. The function code retrieves them using standard programming language methods, such as os.environ in Python or process.env in Node.js.</p>
 
-- By default, environment variables are encrypted **at rest** using an **AWS-managed KMS key** unique to Lambda.
-- You can instead specify a **customer-managed KMS key (CMK)** for encryption at rest — required when you need audit control, key rotation policy, or cross-account key sharing.
-- Environment variables are **also encrypted in transit** and decrypted automatically by the service when the function is invoked, so your code sees plaintext via `os.environ`/`process.env` without extra decrypt calls.
-- Optionally, you can enable **"helper functions to encrypt environment variables client-side"** — encrypting a specific value in code and decrypting it manually using the Lambda console-generated snippet. This is for extra defense-in-depth when even other principals with `lambda:GetFunctionConfiguration` access shouldn't see plaintext.
+<p align=”justify”>Evaluation Behavior: Values ​​are treated as literal strings. They are not evaluated before invocation (i.e., there is no variable expansion like $VAR). The interpretation of the value is the responsibility of your code.</p>
 
----
+**Configuration Methods**
 
-### Environment Variables vs. Secrets Manager / Parameter Store
+You can define environment variables using several tools:
 
-| | Environment Variables | Secrets Manager / SSM Parameter Store |
-|---|---|---|
-| Best for | Non-sensitive config (table names, flags, stage names) | Secrets (DB passwords, API keys) |
-| Rotation | Manual — requires redeploy/update | Automatic rotation supported (Secrets Manager) |
-| Visible via `GetFunctionConfiguration` | Yes, to anyone with that IAM permission | No — only a reference/ARN is stored; value fetched at runtime |
-| Extra cost/latency | None | Small latency + possible cost per API call, mitigated with caching or the **Parameters and Secrets Lambda Extension** |
+- AWS Console: Graphical interface for adding key and value.
+- AWS CLI: Update-function-configuration command. Note: This command replaces all existing variables. To add a new one, you must include the old ones in the request.
+- AWS SAM / CloudFormation: Declarative definition in the template.yaml file under the Environment property.
+- AWS SDKs: Use of the UpdateFunctionConfiguration and GetFunctionConfiguration API operations.
 
-**Best practice:** store the *ARN or parameter name* as an environment variable, and fetch the actual secret value at runtime (ideally cached across invocations in the execution environment, e.g., at module/global scope) rather than embedding secrets directly as plaintext environment variables.
+**Security and Limits**
+
+- Size Limit: The total size of all environment variables cannot exceed 4 KB.
+- Sensitive Data: For database credentials, API keys, and tokens, AWS recommends using AWS Secrets Manager instead of environment variables, as it offers greater security.
+- Encryption: Variables are encrypted at rest by default using an AWS-managed key. You can choose to use a customer-managed key (KMS) for greater control.
+
+**Practical Example of Use**
+
+A common scenario is controlling the log level. In a test environment, you can set the LOG_LEVEL variable to DEBUG to obtain more details, while in production it can be set to INFO to reduce the volume of logs.
+
+In Python, the code would look like this:
 
 ```python
 import os
-import boto3
+import logging
 
-ssm = boto3.client("ssm")
-_cached_secret = None
-
-def get_db_password():
-    global _cached_secret
-    if _cached_secret is None:
-        param = ssm.get_parameter(Name=os.environ["DB_PASSWORD_PARAM"], WithDecryption=True)
-        _cached_secret = param["Parameter"]["Value"]
-    return _cached_secret
+# Recupera o nível de log da variável de ambiente, com padrão 'INFO'
+log_level = os.environ.get('LOG_LEVEL', 'INFO')
+logging.getLogger().setLevel(log_level)
 ```
-
----
-
-### Limits
-
-- Total size of all environment variables for a function: **4 KB** (combined key+value size).
-- Values are stored as strings; your code is responsible for parsing numbers, booleans, or JSON blobs.
-
----
-
-### Using Environment Variables Across Stages/Environments
-
-A common pattern for CI/CD pipelines and Infrastructure as Code:
-- Maintain the same function code across `dev`, `staging`, `prod`.
-- Vary only the environment variables (and possibly the execution role, VPC config) per deployment/stage — e.g., different `TABLE_NAME`, different `STAGE`, different downstream endpoint URLs.
-- This avoids stage-specific logic being hardcoded into the function and keeps a single code artifact promotable across environments.
 
 ## 2.3 Processing the lifecycle of events and errors using code
 
