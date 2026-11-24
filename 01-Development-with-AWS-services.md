@@ -1370,103 +1370,17 @@ class CircuitBreaker:
 
 ## 2.1 Accessing private resources in VPCs using Lambda code
 
-### Definition
+### What is AWS Lambda
 
-**VPC access for AWS Lambda** is the mechanism by which a Lambda function, which normally runs in an AWS-managed network outside any customer VPC, is attached to a specific Amazon VPC so that its code can reach resources that have no public endpoint — for example an RDS database in a private subnet, an ElastiCache cluster, an internal Application Load Balancer, or an on-premises system reachable only over a VPN or Direct Connect connection. AWS achieves this by provisioning one or more **Elastic Network Interfaces (ENIs)** inside the subnets you specify, giving the function private IP addresses on your network so it can communicate using standard networking (TCP/IP) rather than a public AWS API call.
+AWS Lambda is a serverless computing service from AWS, where you run code without provisioning or managing servers.
 
-By default, a Lambda function is **not** in your VPC. It can reach the public internet and any AWS service with a public endpoint, but it *cannot* reach private IPs inside your VPC (e.g., a database with no public access). Configuring VPC access solves that — at the cost of some added networking complexity.
+**What Lambda does for you**
 
----
+- No provisioning: you don't create EC2 instances, install operating systems, or patch security.
+- Automatic scaling: from zero to thousands of simultaneous executions, as needed.
+- Pay-as-you-go billing: you pay for the number of invocations and execution time (in milliseconds), not for idle server time.
+- Managed high availability: AWS automatically distributes executions across multiple Availability Zones.
 
-### How It Works Under the Hood
-
-1. You attach the function to a VPC by specifying **subnet IDs** and **security group IDs** in the function configuration.
-2. Lambda's execution service creates ENIs in those subnets (using the Hyperplane ENI model — shared, pre-warmed network interfaces that eliminate the old "ENI cold start" penalty).
-3. Each invocation of the function routes its traffic through this ENI, subject to the VPC's route tables, NACLs, and the attached security group's rules.
-4. Because the function is now inside the VPC, it **loses default internet access** unless you explicitly provide a path out (see below).
-
----
-
-### Required Configuration
-
-#### 1. Subnets
-- Choose **at least two subnets in different Availability Zones** for high availability. Lambda picks an AZ/subnet per ENI; if one AZ has no IP capacity, invocations can fail.
-- Subnets can be private or public, but a Lambda ENI in a public subnet still does **not** get a public IP — Lambda ENIs never receive one automatically.
-
-#### 2. Security Groups
-- Control **outbound** traffic from the function (and inbound, if something needs to call back to the ENI, which is rare).
-- Must allow egress to whatever you're connecting to (e.g., port 5432 to an RDS Postgres instance) and to any NAT gateway/VPC endpoint used for AWS API calls.
-
-#### 3. IAM Permissions
-The execution role needs permission to manage ENIs on your behalf:
-```json
-{
-  "Effect": "Allow",
-  "Action": [
-    "ec2:CreateNetworkInterface",
-    "ec2:DescribeNetworkInterfaces",
-    "ec2:DeleteNetworkInterface",
-    "ec2:AssignPrivateIpAddresses",
-    "ec2:UnassignPrivateIpAddresses"
-  ],
-  "Resource": "*"
-}
-```
-AWS provides the managed policy **`AWSLambdaVPCAccessExecutionRole`** that covers this.
-
----
-
-### Internet and AWS Service Access from Inside a VPC
-
-Once attached to a VPC, the function only has the network access the VPC gives it:
-
-| Need | Solution |
-|---|---|
-| Public internet access (e.g., calling a third-party API) | Route the subnet's traffic through a **NAT Gateway** (in a public subnet) |
-| Access to AWS services (S3, DynamoDB, Secrets Manager, etc.) without traversing the internet | Use **VPC Endpoints** (Gateway endpoints for S3/DynamoDB, Interface endpoints for most other services) |
-| Access to a private database/cache in the same VPC | No extra routing needed — just correct security group rules |
-| Access to on-premises resources | VPN or Direct Connect attached to the VPC |
-
-A common mistake is attaching a Lambda function to a VPC and then having it fail to call S3 or an external API — this happens because the subnets have no NAT gateway or endpoint, so the function has no outbound path at all.
-
----
-
-### Example: Connecting to a Private RDS Database
-
-```python
-import os
-import pymysql
-
-def handler(event, context):
-    conn = pymysql.connect(
-        host=os.environ["DB_HOST"],       # private RDS endpoint
-        user=os.environ["DB_USER"],
-        password=os.environ["DB_PASSWORD"],
-        database=os.environ["DB_NAME"],
-        connect_timeout=5
-    )
-    try:
-        with conn.cursor() as cur:
-            cur.execute("SELECT NOW()")
-            result = cur.fetchone()
-        return {"statusCode": 200, "body": str(result)}
-    finally:
-        conn.close()
-```
-
-For this to work:
-- The Lambda function's security group must be allowed as an inbound source on the RDS instance's security group (port 3306 for MySQL, 5432 for Postgres, etc.).
-- The function and the RDS instance should ideally sit in subnets that can route to each other (often the same VPC, same or peered subnets).
-- Credentials are best pulled from **Secrets Manager** or **Parameter Store** rather than hardcoded environment variables, but that call itself requires a route out (NAT or interface VPC endpoint for Secrets Manager).
-
----
-
-### Performance and Reliability Considerations
-
-- **ENI cold starts are effectively resolved** since AWS moved to the Hyperplane networking model (2019+) — you no longer need to worry about multi-second ENI provisioning delays on cold start.
-- Still reserve **enough free IP addresses** in your subnets; Lambda can scale up ENI usage significantly under concurrent load, and subnet IP exhaustion causes `EFAAvailableAddresses` type invocation failures.
-- Use **at least two subnets in two AZs** to avoid a single AZ capacity issue taking down the function.
-- Avoid oversized security group rule sets or overly restrictive NACLs that silently block traffic — these are the most common source of "Lambda times out talking to my database" issues.
 
 ## 2.2 Configuring Lambda functions by defining variables and environment parameters
 
