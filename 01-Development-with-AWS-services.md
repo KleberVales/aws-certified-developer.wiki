@@ -1642,6 +1642,24 @@ When the workflow involves multiple steps (such as validation → payment → in
 
 ## 2.6 Tuning Lambda functions for optimal performance
 
+This topic deals with measuring, understanding, and optimizing the latency, cost, and throughput of a Lambda function. For the DVA-C02 exam, the most frequently tested points are: memory/CPU, cold start, concurrency, initialization outside the handler, and connections.
+
+### 1. Memory: the main lever
+
+In Lambda, you don't configure the CPU directly. You choose the memory (128 MB to 10,240 MB), and the CPU, network, and disk bandwidth increase proportionally.
+
+- With approximately 1,769 MB, the function has the equivalent of 1 full vCPU.
+- Above that, it gains more vCPUs (up to 6).
+- CPU-bound functions (encryption, compression, image processing) benefit greatly from more memory.
+- I/O-bound functions (waiting for API/database responses) benefit little.
+
+Counterintuitive, but important: more memory can reduce the cost. Lambda charges per GB-second. If doubling the memory makes the function run in less than half the time, you pay less and it's still faster.
+
+| Memory | Duration | Relative Cost (GB-s) |
+|--------|----------|----------------------|
+| 512 MB | 1,000 ms | 0.5 GB × 1.0 s = 0.50 |
+| 1,024 MB | 400 ms | 1.0 GB × 0.4 s = 0.40 |
+
 
 ## 2.7 Use Lambda functions to process and transform data in near real-time
 
