@@ -1608,6 +1608,37 @@ This way, you can fully test the function's database access logic without connec
 
 ## 2.5 Integrate Lambda functions with AWS services
 
+Topic 2.5 Integrating Lambda functions with AWS services essentially addresses the following: Lambda rarely works in isolation; it needs to be triggered by other services, call other services, or be orchestrated by workflow services. The central domain of this integration lies in choosing the correct integration method (event-driven triggering, event source mapping, or orchestration), and understanding the coupling relationship and error handling responsibilities between the parties.
+
+### 🔗 Three Main Integration Methods
+
+In AWS documentation, Lambda integration with other services is primarily divided into the following categories:
+
+| Integration Method | Representative Services | Applicable Features and Scenarios |
+| :--- | :--- | :--- |
+| **Event-driven** | S3, SNS, EventBridge, API Gateway | The event-producing service directly calls the Lambda function. It can be **synchronous** (like API Gateway waiting for a response) or **asynchronous** (like S3 sending an event and moving on). |
+| **Event Source Mapping** | SQS, Kinesis, DynamoDB Streams, Kafka | Lambda **actively polls** event source data (such as queues, streams) and batch processes it. Suitable for data streaming or batch processing scenarios. |
+| **Workflow Orchestration** | Step Functions | Used for multi-step scenarios and complex logic. Step Functions are responsible for coordinating the execution order of Lambda functions and data transfer, rather than connecting functions directly. |
+
+### 🛠️ How to Implement Integration
+
+**1. Event-Driven Triggering: "Push" from the service to Lambda**
+This is the most common method. For example, when a file is uploaded to S3, S3 sends an event (JSON format) to Lambda, which is executed immediately. Configuration is usually done by adding a "trigger" in the Lambda console, and AWS automatically adds the necessary permissions to the function's resource policy. For services with synchronous invocation, such as API Gateway, it is necessary to ensure that the function's execution time does not exceed the service's integration timeout (e.g., the default REST API Gateway timeout is 29 seconds).
+
+**2. Event Source Mapping: Lambda Performs Active Polling**
+For SQS queues or Kinesis/DynamoDB streams, Lambda is not "called," but rather configured with an event source mapping. Lambda initiates an internal process that continuously polls the data in the queue or stream and passes it to the function in batches. In this case, error handling is especially important (it is necessary to use `batchItemFailures` to report partial failures, as mentioned earlier), otherwise it can cause queue blocking or reprocessing of the entire batch.
+
+**3. Workflow Orchestration: Using Step Functions to Coordinate Complex Logic**
+When the workflow involves multiple steps (such as validation → payment → invoice issuance), it is not recommended to write all the logic in a single Lambda function. The correct approach is to divide it into multiple small functions and use Step Functions to control the execution order, error handling, and data transfer. The advantages of Step Functions are: support for **automatic retries and exponential backoff**, **conditional branching** (Choice state), **parallel processing**, and the ability to pause the flow awaiting human approval (using `waitForTaskToken`). AWS documentation explicitly recommends avoiding "Lambda monoliths," meaning not placing all orchestration logic within a single function.
+
+### ⚠️ Design principles to observe
+
+**Keep functions stateless**: The Lambda runtime environment can be reused, but you shouldn't rely on the environment's internal state. Data that needs to be persisted (such as processing results) should be written to durable storage services like DynamoDB or S3 before the function terminates.
+
+**Minimize coupling**: Each function should focus on processing the event it receives, without needing to know the overall workflow or the event's origin. Constants that change infrequently should be configured as environment variables, not directly hardcoded.
+
+**Attention to eventual consistency and idempotence**: In event-driven architectures, the delivery order of events may not be guaranteed, and duplicate deliveries may occur. The code should be designed to be idempotent (for example, using a unique ID for deduplication), otherwise it can cause problems such as data duplication or incorrect accounting.
+
 
 ## 2.6 Tuning Lambda functions for optimal performance
 
