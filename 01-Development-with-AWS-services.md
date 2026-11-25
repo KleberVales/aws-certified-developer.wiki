@@ -1536,6 +1536,74 @@ Since Lambda can deliver the same event more than once (especially in asynchrono
 
 ## 2.4 Write and run test code using AWS tools and services
 
+This topic addresses a central principle: don't just test after deployment. You should use a suite of AWS tools to validate Lambda function logic at different layers (on-premise, cloud, integration), ensuring that the code behaves as expected before going into production.
+
+### 🛠️ Three Layers of Testing Tools
+
+| Testing Layer | Main Tools | Use Case |
+| :--- | :--- | :--- |
+| **Local Testing** | AWS SAM CLI + Docker | Run the function locally without deploying to the cloud, quickly verify the basic logic. |
+| **Console Testing** | Lambda Console "Test Event" | After deployment, manually validate in the console whether the function responds to specific inputs. |
+| **Integration/Unit Testing** | Moto (AWS service simulation) + PyTest, etc. | Simulate calls to dependent services (such as DynamoDB, S3) without connecting to real AWS resources. |
+
+### 💻 Local Testing: Using SAM CLI
+
+This is the most recommended way to perform quick tests. The SAM CLI uses Docker to start a container that simulates the Lambda runtime environment, allowing you to run the function on your local machine.
+
+**Prerequisites**: Install AWS SAM CLI and Docker (or Finch).
+
+**Main Command**: After initializing the project (`sam init`), use `sam local invoke` to call the function. If you have a test event file (e.g., `events/s3.json`), you can pass it directly:
+
+```bash
+sam local invoke MyFunction --event events/event.json
+```
+
+When the function is executed, you will see the log output (stderr) and the function result (stdout). This allows you to quickly iterate through the code without worrying about cloud deployment costs.
+
+### ☁️ Testing in the console: creating test events
+
+After deploying the function to AWS, you can validate it directly in the Lambda console. The essence of a "test event" is a JSON document that simulates the function's input event (such as an API Gateway request or an S3 file event).
+
+**Operation steps**:
+1. In the function's "Test" tab, create a new test event.
+
+2. Enter the JSON (you can use built-in templates such as S3, SQS, etc.).
+
+3. Click "Test," Lambda will execute the function synchronously and display the execution result and detailed logs.
+
+This method is suitable for quickly verifying if the function's behavior in the cloud is correct, especially when confirming problems related to the deployment environment.
+
+### 🧪 Integration Testing: Simulating AWS Services with Moto
+
+If your function depends on DynamoDB, S3, or SQS, connecting to real AWS resources for testing would be slow and expensive. The **Moto** library (for Python) can simulate these services locally.
+
+**Example (simulating DynamoDB with PyTest)**:
+```python
+import pytest
+import boto3
+from moto import mock_aws
+
+@mock_aws
+def test_minha_funcao_com_dynamodb(): 
+#1. Create mock DynamoDB table 
+dynamodb = boto3.resource('dynamodb', region_name='us-east-1') 
+table = dynamodb.create_table( 
+TableName='MyTable', 
+KeySchema=[{'AttributeName': 'id', 'KeyType': 'HASH'}], 
+AttributeDefinitions=[{'AttributeName': 'id', 'AttributeType': 'S'}], 
+BillingMode='PAY_PER_REQUEST' 
+) 
+table.put_item(Item={'id': '123', 'name': 'Test'})
+
+# 2. Call your function's handler (assuming it gets the table via boto3)
+from lambda_function import lambda_handler
+response = lambda_handler({'id': '123'}, None)
+
+# 3. Verify the result
+assert response['statusCode'] == 200
+
+This way, you can fully test the function's database access logic without connecting to the AWS cloud.
+
 
 ## 2.5 Integrate Lambda functions with AWS services
 
