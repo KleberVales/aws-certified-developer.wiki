@@ -1665,6 +1665,63 @@ Tool: AWS Lambda Power Tuning (an open-source project with Step Functions) runs 
 
 ## 2.7 Use Lambda functions to process and transform data in near real-time
 
+This topic deals with using Lambda as a streaming data processing layer: data arrives continuously, and Lambda validates, enriches, transforms, and forwards it in seconds.
+
+### 1. Core Concept
+
+"Near real-time" means latency of milliseconds to a few seconds between data being generated and processed. Instead of running batch jobs hourly, you react to each event or small batches of events.
+
+**Typical cases:**
+
+- Processing application logs and metrics
+- Analyzing IoT clicks/telemetry
+- Converting formats (JSON → Parquet, CSV → JSON)
+- Masking sensitive data (PII) before storing it
+- Enriching records with data from another source (DynamoDB, API)
+
+### 2. Event Sources and How Lambda Consumes Them
+
+There are two important invocation models:  
+Push (asynchronous): the originating service invokes Lambda.
+
+- S3: object upload triggers the function (e.g., resize image, process file)
+- SNS, EventBridge: published events trigger the function
+
+Poll-based (Event Source Mapping): Lambda itself polls the source and delivers batches of records to your function.
+
+- Kinesis Data Streams
+- DynamoDB Streams
+- SQS
+- Amazon MSK / Kafka (and Amazon MQ)
+
+The first three are the most frequently tested topics in the streaming exam.
+
+### 3. Kinesis Data Streams + Lambda
+
+- The stream is divided into shards. Lambda reads each shard in order.
+- The function receives a batch of records (BatchSize), with data in Base64.
+- By default, there is 1 concurrent invocation per shard. You can increase this with the Parallelization Factor (up to 10 simultaneous batches per shard, maintaining the order by partition key).
+
+Example in Python:
+
+```python
+import base64, json
+
+def lambda_handler(event, context):
+    resultados = []
+    for record in event["Records"]:
+        payload = base64.b64decode(record["kinesis"]["data"]).decode("utf-8")
+        dado = json.loads(payload)
+
+        # Transformação
+        dado["temperatura_f"] = dado["temperatura_c"] * 9/5 + 32
+        dado.pop("cpf", None)  # remove PII
+
+        resultados.append(dado)
+
+    # Enviar a um destino (DynamoDB, S3, outro stream...)
+    return {"processados": len(resultados)}
+```
 
 # 3. Use data stores in application development
 
