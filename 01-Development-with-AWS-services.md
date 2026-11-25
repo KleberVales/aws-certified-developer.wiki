@@ -1601,6 +1601,7 @@ response = lambda_handler({'id': '123'}, None)
 
 # 3. Verify the result
 assert response['statusCode'] == 200
+```
 
 This way, you can fully test the function's database access logic without connecting to the AWS cloud.
 
