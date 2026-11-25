@@ -1660,6 +1660,8 @@ Counterintuitive, but important: more memory can reduce the cost. Lambda charges
 | 512 MB | 1,000 ms | 0.5 GB × 1.0 s = 0.50 |
 | 1,024 MB | 400 ms | 1.0 GB × 0.4 s = 0.40 |
 
+Tool: AWS Lambda Power Tuning (an open-source project with Step Functions) runs the function with various memory configurations and shows the best balance between cost and speed. There is also AWS Compute Optimizer, which recommends memory based on historical data.
+
 
 ## 2.7 Use Lambda functions to process and transform data in near real-time
 
