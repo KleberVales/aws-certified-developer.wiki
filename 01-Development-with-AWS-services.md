@@ -1681,13 +1681,14 @@ This topic deals with using Lambda as a streaming data processing layer: data ar
 
 ### 2. Event Sources and How Lambda Consumes Them
 
-There are two important invocation models:  
-Push (asynchronous): the originating service invokes Lambda.
+There are two important invocation models: 
+ 
+**Push (asynchronous):** the originating service invokes Lambda.
 
 - S3: object upload triggers the function (e.g., resize image, process file)
 - SNS, EventBridge: published events trigger the function
 
-Poll-based (Event Source Mapping): Lambda itself polls the source and delivers batches of records to your function.
+**Poll-based (Event Source Mapping):** Lambda itself polls the source and delivers batches of records to your function.
 
 - Kinesis Data Streams
 - DynamoDB Streams
