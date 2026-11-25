@@ -1486,6 +1486,53 @@ logging.getLogger().setLevel(log_level)
 
 ## 2.3 Processing the lifecycle of events and errors using code
 
+"Processing the lifecycle of events and errors using code" means writing the handler to communicate failures in a granular way that is consistent with the invocation model, instead of just letting any exception bounce and hoping that Lambda will resolve it.
+
+AWS Lambda, in practice, deals with how your code should behave from the moment it receives an event until completion (success or failure), and how Lambda handles errors depending on the type of invocation.
+
+The central idea is: Lambda does not retrieval errors in the same way for all types of invocation. The code needs to be written knowing whether the function will be called synchronously, asynchronously, or through an event source mapping (such as streams and queues). Furthermore, batch error handling requires that the code knows how to report partial failures.
+
+🔄 **Event Lifecycle and the Role of Code**
+
+The lifecycle begins when the event reaches the function. The handler code (lambda_handler) is executed with the event object (data) and the context (invocation metadata). What happens next depends on how the invocation was made:
+
+- Synchronous invocation (e.g., API Gateway, ALB): the client waits for the response. If the code throws an exception, Lambda returns the error to the caller. Lambda does not automatically retry; the calling service decides whether to retry.
+
+- Asynchronous invocation (e.g., S3, SNS): Lambda manages the queue. If the code returns an error (exception), by default Lambda retries up to 2 times (waiting 1 minute and then 2 minutes). If it fails after the attempts, the event can be discarded or sent to a DLQ (Dead Letter Queue) or failure target.
+
+- Event Source Mapping (e.g., DynamoDB Streams, Kinesis, SQS): Lambda reads batches from the source. If the code fails in the entire batch, Lambda retries the entire batch. For streams, this can block the shard until the event times out. Therefore, the code must be able to report failures item by item (partial batch response), allowing Lambda to retry only the items that failed.
+
+🛠️ **How the code implements error handling**
+
+The most important point of "processing the lifecycle using code" is writing the handler in a way that correctly communicates to Lambda what went right and what went wrong.
+
+1. For simple asynchronous invocations (without batching):  
+Just throw the exception. The code doesn't need to do anything special besides ensuring the failure is propagated. Lambda handles retries and the externally configured failure target.
+
+2. For batch processing (streams and SQS):  
+The code should catch exceptions per item and return a batchItemFailures structure (or equivalent in the SDK used). Conceptual example in Python for DynamoDB Streams:
+
+```python
+def handler(event, context):
+    failures = []
+    for record in event["Records"]:
+        seq = record["dynamodb"]["SequenceNumber"]
+        try:
+            processar(record)
+        except Exception:
+            failures.append({"itemIdentifier": seq})
+    return {"batchItemFailures": failures}
+```
+
+This tells Lambda: "these specific items failed; retry only them, not the entire batch". Without this return, Lambda assumes everything failed and retry the entire batch, which can cause unnecessary reprocessing and delays.
+
+3. For fine-grained lifecycle control (asynchronous):
+
+The code can rely on the MaximumRetryAttempts and MaximumEventAgeInSeconds settings defined in the function. If the code wants to avoid retries for permanent errors, it can catch the exception and not rethrow it (swallow the error), but this must be done carefully so as not to silently miss events. A safer alternative is to manually send the event to a DLQ within the code.
+
+⚠️ **Critical point: idempotence**
+
+Since Lambda can deliver the same event more than once (especially in asynchronous invocations and stream retries), the code must be idempotent. This means that processing the same event twice should not generate duplicate side effects (e.g., inserting the same record into the database twice). Error handling and the event lifecycle go hand in hand with idempotence: an error that triggers a retry cannot corrupt the system state.
 
 ## 2.4 Write and run test code using AWS tools and services
 
