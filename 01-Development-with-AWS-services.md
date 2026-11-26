@@ -1774,7 +1774,7 @@ High Cardinality (Many unique values):
 * `OrderID` (Order ID)
 * `DeviceID` (Device ID)
 
-* *Characteristic:* The more users or orders the application has, the more unique values ​​there will be. The distribution is naturally spread out.
+Characteristic: The more users or orders the application has, the more unique values ​​there will be. The distribution is naturally spread out.
 
 ## 3.2 differences between query and scan operations
 ## 3.3 Database consistency models
