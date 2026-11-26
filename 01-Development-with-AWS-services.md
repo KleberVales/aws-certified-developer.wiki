@@ -1645,9 +1645,9 @@ In AWS documentation, Lambda integration with other services is primarily divide
 
 <P align="justify"><b>Keep functions stateless</b>: The Lambda runtime environment can be reused, but you shouldn't rely on the environment's internal state. Data that needs to be persisted (such as processing results) should be written to durable storage services like DynamoDB or S3 before the function terminates.
 
-<P align="justify">**Minimize coupling**: Each function should focus on processing the event it receives, without needing to know the overall workflow or the event's origin. Constants that change infrequently should be configured as environment variables, not directly hardcoded.
+<P align="justify"><b>Minimize coupling</b>: Each function should focus on processing the event it receives, without needing to know the overall workflow or the event's origin. Constants that change infrequently should be configured as environment variables, not directly hardcoded.
 
-<P align="justify">**Attention to eventual consistency and idempotence**: In event-driven architectures, the delivery order of events may not be guaranteed, and duplicate deliveries may occur. The code should be designed to be idempotent (for example, using a unique ID for deduplication), otherwise it can cause problems such as data duplication or incorrect accounting.
+<P align="justify"><b>Attention to eventual consistency and idempotence</b>: In event-driven architectures, the delivery order of events may not be guaranteed, and duplicate deliveries may occur. The code should be designed to be idempotent (for example, using a unique ID for deduplication), otherwise it can cause problems such as data duplication or incorrect accounting.
 
 
 ## 2.6 Tuning Lambda functions for optimal performance
