@@ -1781,6 +1781,16 @@ Characteristic: The more users or orders the application has, the more unique va
 
 Characteristic: The number of possible values ​​is limited and small. Many records will share the same value.
 
+**🎯 Why does this matter in DynamoDB?**
+
+In DynamoDB, the partition key goes through a hash function to determine which physical partition the data will be stored on.
+
+1. With High Cardinality (Good): Since there are millions of different `UserID`s, the hash spreads these IDs across many partitions. The read and write load is balanced.
+
+2. With Low Cardinality (Bad): If you use `Status` as the partition key, all items with the status "Active" will go to the same partition. This creates a hot partition, which overloads a single server while the others remain idle, causing slowness and throttling errors.
+
+Summary: High cardinality means "many different value options". In NoSQL database design, you want this in the partition key to ensure that data is spread evenly across the system.
+
 ## 3.2 differences between query and scan operations
 ## 3.3 Database consistency models
 ## 3.4 Defining Amazon DynamoDB keys and indexing
