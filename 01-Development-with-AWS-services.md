@@ -2023,7 +2023,7 @@ Example query: search for user 102.
 userId = 102
 ```
 
-**1.2 Composite Primary Key**
+### 1.2 Composite Primary Key
 
 Now imagine a sales application that stores customer orders.
 
@@ -2071,6 +2071,38 @@ orderId begins_with "ORDER-00"
 ```
 
 Filters the orders for this customer by the beginning of the Sort Key.
+
+### 2. Secondary Indexes
+
+Here is one of the most important concepts in this skill.
+
+Imagine you have the table `Users`:
+
+| userId (PK) | name | email |
+| ----------- | ----- | ---------------- |
+| 101 | João | joao@email.com |
+| 102 | Maria | maria@email.com |
+| 103 | Pedro | pedro@email.com |
+
+Your primary key is `userId`.
+
+But imagine you need to search for a user by email:
+
+```
+email = maria@email.com
+
+```
+
+The problem is that `email` is not part of the primary key.
+
+To solve this, you can create a secondary index.
+
+A secondary index allows you to query data using keys other than the table's primary keys.
+
+There are two types:
+
+- Global Secondary Index (GSI).
+- Local Secondary Index (LSI).
 
 ## 3.5 Serializing and deserializing data to provide persistence to a data store
 
