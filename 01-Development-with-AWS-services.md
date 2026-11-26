@@ -2190,6 +2190,38 @@ Now we can query all orders for a customer using the date as the sorting criteri
 - Allows strongly consistent or eventually consistent reads.
 - Is subject to a 10 GB data limit per Partition Key value, considering the table and its LSIs.
 
+### Summary 
+
+Primary Key
+
+**Simple Primary Key**
+
+Partition Key only. Its value must be unique.
+
+Primary Key
+
+**Composite Primary Key**
+
+Partition Key + Sort Key. The combination must be unique.
+
+GSI
+
+**Global Secondary Index**
+
+Allows querying using a different Partition Key. Can be created after the table. Only eventual consistency in reads.
+
+LSI
+
+**Local Secondary Index**
+
+Same Partition Key, different Sort Key. Must be created along with the table. Allows strong or eventual consistency.
+
+Projection
+
+**KEYS_ONLY / INCLUDE / ALL**
+
+Defines which attributes will be available in the index.
+
 ## 3.5 Serializing and deserializing data to provide persistence to a data store
 
 ## 3.6 Use, manage, and maintain data stores
