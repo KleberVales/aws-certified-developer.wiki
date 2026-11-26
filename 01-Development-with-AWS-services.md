@@ -1726,3 +1726,61 @@ def lambda_handler(event, context):
 
 # 3. Use data stores in application development
 
+## 3.1 High cardinality partition keys for balanced partition access
+
+### DynamoDB
+
+Amazon DynamoDB is a fully managed, serverless NoSQL database service from AWS. In short, it's a database designed to deliver stable single-digit millisecond performance at any scale, without requiring you to manage servers or underlying infrastructure.
+
+### Partition
+
+A partition is a physical storage unit in DynamoDB. Think of it as a "piece" of your table, kept on SSD disks managed by AWS. When you create a table, DynamoDB doesn't store everything in one place: it divides the data into multiple partitions to allow for scaling.
+
+**Analogy**
+
+Imagine a huge library with many lockers. Instead of putting all the books in a single locker (which would be overcrowded and have long lines), you distribute the books among several lockers.
+
+- Library = table 
+- Lockers = partitions 
+- Books = items 
+- Rule that decides which locker each book goes in = hash function applied to the partition key
+
+### Partition Key
+
+**The Two Roles of the Partition Key**
+
+1. Locating the Item (Primary Role)
+
+It's the "address" of the item. Every direct read or write uses the partition key so DynamoDB knows exactly which partition to search, without scanning the entire table.
+
+2. Distributing Data and Load (Consequence of Hashing)
+
+Because DynamoDB applies a hash to the key, different values ​​tend to fall into different partitions. This spreads the data and traffic.
+
+**High cardinality**
+
+High cardinality is a statistical concept that, in the context of databases (especially NoSQL like DynamoDB), describes an attribute that has a large number of distinct and unique values.
+
+In simple terms: it's a field where the values ​​vary greatly and rarely repeat.
+
+📊 Practical Comparison
+
+To better understand, see the difference between high and low cardinality:
+
+* **High Cardinality (Many unique values):**
+* `UserID` (e.g., `user_001`, `user_002`, `user_003`...)
+* `CPF` or `Email`
+* `OrderID` (Order ID)
+* `DeviceID` (Device ID)
+
+* *Characteristic:* The more users or orders the application has, the more unique values ​​there will be. The distribution is naturally spread out.
+
+## 3.2 differences between query and scan operations
+## 3.3 Database consistency models
+## 3.4 Defining Amazon DynamoDB keys and indexing
+## 3.5 Serializing and deserializing data to provide persistence to a data store
+## 3.6 Use, manage, and maintain data stores
+## 3.7 Manage data lifecycles
+## 3.8 Data caching services
+## 3.9 Specialized data storage based on access patterns
+
