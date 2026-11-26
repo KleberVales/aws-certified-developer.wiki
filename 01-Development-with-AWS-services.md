@@ -1813,6 +1813,61 @@ This happens because replication can take some time.
 
 Consistency models determine how this behavior will be handled.
 
+### The problem that consistency solves
+
+In DynamoDB, each item is replicated across 3 Availability Zones. When you write data, it needs to be copied to these replicas, and this copying takes a short time (typically less than 1 second). Consistency is the guarantee that a read returns the most recent data, despite these replicas.
+
+### DynamoDB Consistency Models
+
+**1. Eventually Consistent (Default)**
+
+Reads can be serviced by any replica, including one that hasn't yet received the latest write. If you read immediately after writing, you might receive the old data. After a short interval, all replicas converge to the same value.
+
+- Faster and cheaper
+- Consumes 0.5 RCU per read of up to 4 KB
+- Higher throughput
+- Risk: May return outdated data for a few moments
+
+**2. Strongly Consistent**
+
+Reads are directed to the partition leader, which always has the most up-to-date data. You are guaranteed to see the result of all previously confirmed writes.
+
+- Consumes 1 RCU per read of up to 4 KB (double the amount)
+- Slightly higher latency
+- Must be explicitly requested: ConsistentRead = true
+- May fail during network problems or unavailability (less available than the eventual one)
+- Not supported in Global Secondary Indexes (GSI) or global tables (reading in another region)
+
+**3. Transactional**
+
+Used with `TransactGetItems` and `TransactWriteItems`. Ensures ACID (all or nothing) coverage across multiple items and tables.
+
+- Consumes 2 RCUs (read) or 2 WCUs (write) per item up to 4 KB / 1 KB
+- Ideal for operations such as bank transfer or stock debit + order creation
+
+### Example in code (AWS SDK / Python)
+
+```python
+# Eventually consistent (standard)
+table.get_item(Key={"pedidoId": "1001"})
+
+# Highly consistent
+table.get_item(Key={"pedidoId": "1001"}, ConsistentRead=True)
+```
+
+### Related Concepts (useful for the exam)
+
+- **CAP Theorem:** In a distributed system, when faced with a network partition, a choice must be made between **consistency** and **availability**. Eventual reads prioritize availability; strong reads prioritize consistency.
+- **ACID** (relational databases, such as RDS/Aurora): Atomicity, Consistency, Isolation, Durability.
+- **BASE** (common in NoSQL): *Basically Available, Soft state, Eventually consistent*.
+- **Amazon S3:** Since December 2020, it offers **strong read-after-write consistency** for all operations (new objects, overwrites, and deletes).
+- **Aurora/RDS:** Read replicas are **asynchronous**, so reads on them are eventually consistent. Reads on the primary node are consistent.
+- **DAX:** The DAX cache is **eventually consistent**. Strongly consistent reads made via DAX are passed to DynamoDB and do not use the cache.
+
+### Summary
+
+Eventual consistency is cheaper and faster, but may return outdated data. Strong consistency guarantees the most recent data, at the cost of 2x the RCU consumption and lower availability. Transactions guarantee ACID across multiple items, at a cost of 2x.
+
 
 ## 3.3 differences between query and scan operations
 ## 3.4 Defining Amazon DynamoDB keys and indexing
