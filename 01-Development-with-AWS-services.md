@@ -2104,6 +2104,92 @@ There are two types:
 - Global Secondary Index (GSI).
 - Local Secondary Index (LSI).
 
+### 3. Global Secondary Index (GSI)
+
+The GSI allows you to query data using a partition key different from the table's primary key.
+
+Example:
+
+**Users Table**
+
+| userId (PK) | name | email |
+| ----------- | ----- | ---------------- |
+| 101 | João | joao@email.com |
+| 102 | Maria | maria@email.com |
+| 103 | Pedro | pedro@email.com |
+
+Table's primary key:
+
+```
+PK = userId
+```
+
+Now we create a GSI:
+
+```
+GSI:
+
+PK = email
+```
+
+With this, we can query:
+
+```
+email = maria@email.com
+```
+
+Without needing to know the `userId`.
+
+**GSI Features:**
+
+- Can use a Partition Key different from the main table.
+- Can have its own Sort Key.
+- Allows queries using different access patterns.
+- Has its own index structure and partition distribution.
+- Supports eventual consistency, not strongly consistent read consistency.
+
+### 4. Local Secondary Index (LSI)
+
+LSI also allows querying data using an alternate key, but there is an important difference.
+
+It maintains the same Partition Key as the primary table, but uses a different Sort Key.
+
+Example:
+
+**Orders Table**
+
+| customerId (PK) | orderId (SK) | orderDate |
+| --------------- | ------------ | ---------- |
+| 101 | ORDER-001 | 2026-01-10 |
+| 101 | ORDER-002 | 2026-02-15 |
+| 102 | ORDER-003 | 2026-01-20 |
+
+Primary Key:
+
+``` PK = customerId
+SK = orderId
+
+```
+
+We created an LSI:
+
+``` LSI:
+
+PK = customerId
+SK = orderDate
+
+```
+
+Now we can query all orders for a customer using the date as the sorting criterion.
+
+**LSI Characteristics:**
+
+- Maintains the same Partition Key as the table.
+- Allows an alternative Sort Key.
+- Must be created along with the table.
+- Allows strongly consistent or eventually consistent reads.
+- Is subject to a 10 GB data limit per Partition Key value, considering the table and its LSIs.
+
 ## 3.5 Serializing and deserializing data to provide persistence to a data store
 
 ## 3.6 Use, manage, and maintain data stores
