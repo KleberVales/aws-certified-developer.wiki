@@ -1890,11 +1890,11 @@ table.get_item(Key={"pedidoId": "1001"}, ConsistentRead=True)
 
 ### Query
 
-The Query operation requires you to provide the partition key value and then directly locates the partition where the data is stored through DynamoDB's internal mechanism, returning all items matching that partition key.
+<P align="justify">The Query operation requires you to provide the partition key value and then directly locates the partition where the data is stored through DynamoDB's internal mechanism, returning all items matching that partition key.
 
-If the table has a Sort Key, you can add conditions to the Sort Key to further filter and obtain a subset of data. For example, querying all items for a user with dates between January 1st and January 31st.
+<P align="justify">If the table has a Sort Key, you can add conditions to the Sort Key to further filter and obtain a subset of data. For example, querying all items for a user with dates between January 1st and January 31st.
 
-Because Query directly accesses the target partition, the amount of data scanned is proportional to the amount of data returned, making it very efficient and suitable for scenarios where you clearly know "what to look for".
+<P align="justify">Because Query directly accesses the target partition, the amount of data scanned is proportional to the amount of data returned, making it very efficient and suitable for scenarios where you clearly know "what to look for".
 
 ```python
 table.query(
@@ -1915,14 +1915,14 @@ Key("dataPedido").between("2026-01-01", "2026-11-30")
 
 ### Scan
 
-The Scan operation always scans each item in the entire table or index and only then applies filter conditions to remove unwanted data. This process is equivalent to "read everything first, then discard what is not needed".
+<P align="justify">The Scan operation always scans each item in the entire table or index and only then applies filter conditions to remove unwanted data. This process is equivalent to "read everything first, then discard what is not needed".
 
 This brings two serious problems:
 
 - Wasted capacity: even if you only want some data, Scan reads the entire table, consuming a huge amount of read capacity units (RCUs).
 - Single-partition bottleneck: Scan tends to read adjacent data in the same partition consecutively, instantly consuming all the capacity of that partition, limiting other requests and affecting critical services.
 
-The official AWS documentation explicitly recommends: avoid using Scan on large tables and, if possible, design the table keys so that the application uses Query.
+<P align="justify">The official AWS documentation explicitly recommends: avoid using Scan on large tables and, if possible, design the table keys so that the application uses Query.
 
 ``python
 table.scan(
@@ -1939,7 +1939,7 @@ FilterExpression=Attr("status").eq("ACTIVE")
 
 ### 1 MB Limit and Pagination
 
-<P align="justify">Both Query and Scan return **a maximum of 1 MB of data per call**. If there is more, the response includes the **`LastEvaluatedKey`** field. To continue, you pass this value as **`ExclusiveStartKey`** in the next call.
+<P align="justify">Both Query and Scan return a maximum of 1 MB of data per call. If there is more, the response includes the `LastEvaluatedKey` field. To continue, you pass this value as `ExclusiveStartKey` in the next call.
 
 ``python
 response = table.scan()
@@ -1964,11 +1964,11 @@ When Scanning is Unavoidable:
 | **Eventual Consistency** | Half the RCU cost |
 | **Index (GSI)** | Instead of scanning, create an index for the access pattern and use Query |
 
-Caution: parallel scanning **speeds up**, but **consumes more capacity at once**, which can cause throttling and impact application traffic.
+Caution: parallel scanning speeds up, but consumes more capacity at once, which can cause throttling and impact application traffic.
 
 ### Summary
 
-<P align="justify">**Query** directly accesses a partition by key, being efficient and inexpensive. **Scan** reads the entire table and then filters, being slow and expensive. Filtering does not reduce the read cost. To avoid Scan, model **keys and indexes** according to access patterns, the subject of the next skill (1.3.4).
+<P align="justify">Query directly accesses a partition by key, being efficient and inexpensive. Scan reads the entire table and then filters, being slow and expensive. Filtering does not reduce the read cost. To avoid Scan, model keys and indexes according to access patterns, the subject of the next skill (1.3.4).
 
 ## 3.4 Defining Amazon DynamoDB keys and indexing
 ## 3.5 Serializing and deserializing data to provide persistence to a data store
