@@ -1971,9 +1971,114 @@ Caution: parallel scanning speeds up, but consumes more capacity at once, which 
 <P align="justify">Query directly accesses a partition by key, being efficient and inexpensive. Scan reads the entire table and then filters, being slow and expensive. Filtering does not reduce the read cost. To avoid Scan, model keys and indexes according to access patterns, the subject of the next skill (1.3.4).
 
 ## 3.4 Defining Amazon DynamoDB keys and indexing
+
+DynamoDB is a NoSQL database managed by AWS, based on documents and key-value pairs, that offers low latency and scalability.
+
+To understand this capability, we need to study five concepts:
+
+1. Primary Key.
+2. Partition Key.
+3. Sort Key.
+4. Secondary Indexes.
+5. Global Secondary Index (GSI) and Local Secondary Index (LSI).
+
+### 1. Primary Key
+
+The primary key uniquely identifies each item (record) within a DynamoDB table.
+
+There are two types of primary keys:
+
+- Simple Primary Key: uses only one Partition Key.
+- Composite Primary Key: uses one Partition Key and one Sort Key.
+
+**1.1 Simple Primary Key**
+
+Imagine a table of users:
+
+Table: Users
+
+| userId (PK) | name | email |
+| ----------- | ----- | ---------------- |
+| 101 | João | joao@email.com |
+| 102 | Maria | maria@email.com |
+| 103 | Pedro | pedro@email.com |
+
+In this example:
+
+- `userId` is the Partition Key.
+- Each user must have a unique `userId`.
+- There cannot be two items with the same Partition Key value.
+
+Key Structure
+
+Partition Key
+
+- userId
+
+Uniquely identifies the item
+
+Example query: search for user 102.
+
+```
+userId = 102
+```
+
+**1.2 Composite Primary Key**
+
+Now imagine a sales application that stores customer orders.
+
+Table: Orders
+
+| customerId (PK) | orderId (SK) | total |
+| --------------- | ------------ | ----- |
+| 101 | ORDER-001 | 150 |
+| 101 | ORDER-002 | 300 |
+| 102 | ORDER-003 | 200 |
+| 102 | ORDER-004 | 450 |
+
+In this case:
+
+- `customerId` is the Partition Key.
+- `orderId` is the Sort Key.
+- The combination of the two keys uniquely identifies each item.
+
+Note that the same customer can have multiple orders.
+
+Composite Key Structure
+
+Partition Key
+
+customerId
+
+Sort Key  
+orderId
+
+The combination customerId + orderId must be unique.
+
+One advantage is being able to query all orders for a specific customer or filter orders by sorting range.
+
+For example:
+
+```
+customerId = 101
+```
+
+Returns all orders for customer 101.
+
+```
+customerId = 101
+orderId begins_with "ORDER-00"
+```
+
+Filters the orders for this customer by the beginning of the Sort Key.
+
 ## 3.5 Serializing and deserializing data to provide persistence to a data store
+
 ## 3.6 Use, manage, and maintain data stores
+
 ## 3.7 Manage data lifecycles
+
 ## 3.8 Data caching services
+
 ## 3.9 Specialized data storage based on access patterns
 
