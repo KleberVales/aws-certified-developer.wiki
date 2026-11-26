@@ -1776,6 +1776,15 @@ High Cardinality (Many unique values):
 
 Characteristic: The more users or orders the application has, the more unique values ​​there will be. The distribution is naturally spread out.
 
+Low Cardinality (Few repeated values):
+
+* `Status` (e.g., "Active", "Inactive", "Pending")
+* `Gender` (e.g., "Male", "Female")
+* `State` (e.g., "SP", "RJ", "MG")
+* `Date` (if we consider only the day, without hour/minute)
+
+Characteristic: The number of possible values ​​is limited and small. Many records will share the same value.
+
 ## 3.2 differences between query and scan operations
 ## 3.3 Database consistency models
 ## 3.4 Defining Amazon DynamoDB keys and indexing
