@@ -1643,7 +1643,7 @@ In AWS documentation, Lambda integration with other services is primarily divide
 
 ### ⚠️ Design principles to observe
 
-<P align="justify">**Keep functions stateless**: The Lambda runtime environment can be reused, but you shouldn't rely on the environment's internal state. Data that needs to be persisted (such as processing results) should be written to durable storage services like DynamoDB or S3 before the function terminates.
+<P align="justify"><b>Keep functions stateless</b>: The Lambda runtime environment can be reused, but you shouldn't rely on the environment's internal state. Data that needs to be persisted (such as processing results) should be written to durable storage services like DynamoDB or S3 before the function terminates.
 
 <P align="justify">**Minimize coupling**: Each function should focus on processing the event it receives, without needing to know the overall workflow or the event's origin. Constants that change infrequently should be configured as environment variables, not directly hardcoded.
 
