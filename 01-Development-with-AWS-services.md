@@ -1767,7 +1767,7 @@ In simple terms: it's a field where the values ​​vary greatly and rarely rep
 
 To better understand, see the difference between high and low cardinality:
 
-* **High Cardinality (Many unique values):**
+- High Cardinality (Many unique values):
 * `UserID` (e.g., `user_001`, `user_002`, `user_003`...)
 * `CPF` or `Email`
 * `OrderID` (Order ID)
