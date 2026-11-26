@@ -47,7 +47,8 @@
 ## 1.1 Architectural patterns
 
 ### Why This Matters
-Architectural patterns are reusable solutions to common design problems when building cloud applications. The AWS Developer exam expects you to recognize which pattern fits a given scenario and know the AWS services that implement it.
+
+<P align="justify">Architectural patterns are reusable solutions to common design problems when building cloud applications. The AWS Developer exam expects you to recognize which pattern fits a given scenario and know the AWS services that implement it.</p>
 
 ---
 
@@ -63,7 +64,7 @@ Architectural patterns are reusable solutions to common design problems when bui
 
 ### Microservices Architecture
 
-**Definition:** The application is broken into small, independent services, each responsible for a single business capability, communicating over the network (usually via APIs or messaging).
+<P align="justify">**Definition:** The application is broken into small, independent services, each responsible for a single business capability, communicating over the network (usually via APIs or messaging).
 
 - **Pros:** Independent deployment and scaling, teams can use different languages/tech, fault isolation (one service failing doesn't necessarily crash others).
 - **Cons:** Increased operational complexity, network latency between services, distributed data consistency challenges, requires strong monitoring/tracing.
@@ -73,7 +74,7 @@ Architectural patterns are reusable solutions to common design problems when bui
 
 ### Event-Driven Architecture
 
-**Definition:** Components communicate by producing and consuming events rather than direct calls. Producers don't need to know who consumes the event.
+<P align="justify">**Definition:** Components communicate by producing and consuming events rather than direct calls. Producers don't need to know who consumes the event.
 
 - **Patterns:**
   - **Pub/Sub** — one event, many subscribers (SNS, EventBridge).
@@ -87,7 +88,7 @@ Architectural patterns are reusable solutions to common design problems when bui
 
 ### Serverless Architecture
 
-**Definition:** Application logic runs in managed, ephemeral compute (functions) without provisioning or managing servers; you pay per invocation/execution time.
+<P align="justify">**Definition:** Application logic runs in managed, ephemeral compute (functions) without provisioning or managing servers; you pay per invocation/execution time.
 
 - **Pros:** No server management, automatic scaling (including to zero), pay-per-use billing.
 - **Cons:** Cold starts, execution time limits, vendor lock-in, harder local testing/debugging.
@@ -97,7 +98,7 @@ Architectural patterns are reusable solutions to common design problems when bui
 
 ### Layered (N-tier) Architecture
 
-**Definition:** The application is divided into logical layers — typically presentation, application/business logic, and data — each layer only interacts with the layer directly below/above it.
+<P align="justify">**Definition:** The application is divided into logical layers — typically presentation, application/business logic, and data — each layer only interacts with the layer directly below/above it.
 
 - **Pros:** Clear separation of concerns, easier to reason about and test layers independently.
 - **Cons:** Can introduce latency (calls pass through layers), risk of becoming a "layered monolith" if not deployed independently.
@@ -107,7 +108,7 @@ Architectural patterns are reusable solutions to common design problems when bui
 
 ### Service-Oriented Architecture (SOA)
 
-**Definition:** A predecessor to microservices — services are larger-grained, often share a common communication layer (like an Enterprise Service Bus), and may share databases.
+<P align="justify">**Definition:** A predecessor to microservices — services are larger-grained, often share a common communication layer (like an Enterprise Service Bus), and may share databases.
 
 - **Difference from microservices:** SOA services tend to be coarser-grained and more centrally governed; microservices favor decentralized data ownership and smaller service boundaries.
 
@@ -127,13 +128,14 @@ Architectural patterns are reusable solutions to common design problems when bui
 ## 1.2 Stateful and stateless
 
 ### Why This Matters
-Whether an application (or a component of it) is stateful or stateless drives major decisions about scaling, fault tolerance, session handling, and which AWS services to use. The exam frequently tests whether you can identify which approach fits a scenario and how to convert a stateful design into a scalable stateless one.
+
+<P align="justify">Whether an application (or a component of it) is stateful or stateless drives major decisions about scaling, fault tolerance, session handling, and which AWS services to use. The exam frequently tests whether you can identify which approach fits a scenario and how to convert a stateful design into a scalable stateless one.
 
 ---
 
 ### Stateless Applications
 
-**Definition:** The server does not retain any client/session data between requests. Each request contains all the information needed to process it, and any server instance can handle any request.
+<P align="justify">**Definition:** The server does not retain any client/session data between requests. Each request contains all the information needed to process it, and any server instance can handle any request.
 
 - **Characteristics:**
   - No local/in-memory session data tied to a specific server.
@@ -155,7 +157,7 @@ Whether an application (or a component of it) is stateful or stateless drives ma
 
 ### Stateful Applications
 
-**Definition:** The server retains session or application state (e.g., in memory or on local disk) between requests, and typically expects the same server to service subsequent requests from the same client.
+<P align="justify">**Definition:** The server retains session or application state (e.g., in memory or on local disk) between requests, and typically expects the same server to service subsequent requests from the same client.
 
 - **Characteristics:**
   - Requires "sticky sessions" (session affinity) if load balanced, so the same client keeps hitting the same instance.
@@ -186,7 +188,7 @@ A very common exam pattern: "How do you make this legacy stateful app scale hori
 | In-memory cache of frequently used data | **ElastiCache** as a shared cache layer |
 | Local temp/working files needed across instances | **EFS** for POSIX-compliant shared storage |
 
-**Key exam takeaway:** Externalizing state (to DynamoDB, ElastiCache, S3, or EFS) is the standard way to transform a stateful app into a stateless, horizontally scalable one.
+<P align="justify">**Key exam takeaway:** Externalizing state (to DynamoDB, ElastiCache, S3, or EFS) is the standard way to transform a stateful app into a stateless, horizontally scalable one.
 
 ---
 
@@ -203,20 +205,20 @@ A very common exam pattern: "How do you make this legacy stateful app scale hori
 
 ### Stateless Doesn't Mean "No State Anywhere"
 
-It's a common misconception that stateless architectures have no state at all. In reality, state still exists — it's just **externalized** from the compute layer into a dedicated, shared, durable service (database, cache, or storage) rather than kept in the memory/disk of the instance handling the request.
+<P align="justify">It's a common misconception that stateless architectures have no state at all. In reality, state still exists — it's just **externalized** from the compute layer into a dedicated, shared, durable service (database, cache, or storage) rather than kept in the memory/disk of the instance handling the request.
 
 
 ## 1.3 Tightly coupled and loosely coupled components
 
 ### Why This Matters
 
-Coupling describes how much one component depends on the internal details, availability, or timing of another. The exam expects you to recognize tightly coupled designs, understand why they're risky at scale, and know which AWS services decouple components.
+<P align="justify">Coupling describes how much one component depends on the internal details, availability, or timing of another. The exam expects you to recognize tightly coupled designs, understand why they're risky at scale, and know which AWS services decouple components.
 
 ---
 
 ### Tightly Coupled Components
 
-**Definition:** Components are directly dependent on each other — usually through direct, synchronous calls — such that a change or failure in one component directly and immediately affects the other.
+<P align="justify">**Definition:** Components are directly dependent on each other — usually through direct, synchronous calls — such that a change or failure in one component directly and immediately affects the other.
 
 - **Characteristics:**
   - Direct API calls or function calls between components.
@@ -236,7 +238,7 @@ Coupling describes how much one component depends on the internal details, avail
 
 ### Loosely Coupled Components
 
-**Definition:** Components interact through well-defined interfaces or intermediaries (queues, event buses, APIs) without needing direct knowledge of each other's internal implementation, location, or availability at the exact same moment.
+<P align="justify">**Definition:** Components interact through well-defined interfaces or intermediaries (queues, event buses, APIs) without needing direct knowledge of each other's internal implementation, location, or availability at the exact same moment.
 
 - **Characteristics:**
   - Communication often goes through a **buffer/intermediary** (queue, topic, event bus) rather than direct calls.
@@ -293,7 +295,8 @@ Coupling describes how much one component depends on the internal details, avail
 ## 1.4 Synchronous and asynchronous patterns
 
 ### Why This Matters
-Choosing between synchronous and asynchronous communication affects latency, scalability, resilience, and user experience. The exam tests whether you can pick the right pattern for a scenario and know which AWS services support each.
+
+<P align="justify">Choosing between synchronous and asynchronous communication affects latency, scalability, resilience, and user experience. The exam tests whether you can pick the right pattern for a scenario and know which AWS services support each.
 
 ---
 
@@ -323,7 +326,7 @@ Choosing between synchronous and asynchronous communication affects latency, sca
 
 ### Asynchronous Patterns
 
-**Definition:** The caller sends a request/message and continues without waiting for the work to complete. Processing happens independently, often via a queue, event, or workflow, and results (if needed) are delivered later.
+<P align="justify">**Definition:** The caller sends a request/message and continues without waiting for the work to complete. Processing happens independently, often via a queue, event, or workflow, and results (if needed) are delivered later.
 
 - **Characteristics:**
   - Caller doesn't block; it can immediately move on or acknowledge receipt.
@@ -375,7 +378,7 @@ Choosing between synchronous and asynchronous communication affects latency, sca
 
 ### Combining Both: The "Sync Front, Async Back" Pattern
 
-A very common real-world and exam pattern: the client-facing layer is **synchronous** (returns quickly, e.g., "request accepted"), while the actual heavy work happens **asynchronously** behind the scenes.
+<P align="justify">A very common real-world and exam pattern: the client-facing layer is **synchronous** (returns quickly, e.g., "request accepted"), while the actual heavy work happens **asynchronously** behind the scenes.
 
 **Example flow:**
 1. Client calls **API Gateway** synchronously.
@@ -388,7 +391,8 @@ This pattern keeps the API responsive while still handling long-running or burst
 ## 1.5 Creating fault-tolerant and resilient applications in a programming language
 
 ### Why This Matters
-AWS resources fail — instances get replaced, network calls time out, throttling happens under load. The exam tests whether you know the coding techniques and AWS SDK features that make application code resilient to these failures, not just which services to use.
+
+<P align="justify">AWS resources fail — instances get replaced, network calls time out, throttling happens under load. The exam tests whether you know the coding techniques and AWS SDK features that make application code resilient to these failures, not just which services to use.
 
 ---
 
@@ -423,7 +427,7 @@ config = Config(
 client = boto3.client("dynamodb", config=config)
 ```
 
-- **Idempotency matters for retries** — if a retried operation isn't idempotent, retries can cause duplicate side effects (e.g., double-charging a customer). Use idempotency tokens where supported (e.g., `ClientRequestToken` in Step Functions, EC2 `RunInstances` `ClientToken`).
+<P align="justify">- **Idempotency matters for retries** — if a retried operation isn't idempotent, retries can cause duplicate side effects (e.g., double-charging a customer). Use idempotency tokens where supported (e.g., `ClientRequestToken` in Step Functions, EC2 `RunInstances` `ClientToken`).
 
 ---
 
@@ -483,7 +487,7 @@ client = boto3.client("dynamodb", config=config)
 
 ### Definition
 
-An **API (Application Programming Interface)** is a set of rules and protocols that allows software components to communicate with each other. In the context of AWS-hosted applications, APIs are often built to expose functionality, integrate services, and enable external or internal clients to interact with cloud-based systems.
+<P align="justify">An **API (Application Programming Interface)** is a set of rules and protocols that allows software components to communicate with each other. In the context of AWS-hosted applications, APIs are often built to expose functionality, integrate services, and enable external or internal clients to interact with cloud-based systems.
 
 ### Core Concepts
 
@@ -535,14 +539,15 @@ This function can be deployed behind **Amazon API Gateway**, exposing it as an H
 ---
 
 ### Why It Matters
-Creating, extending, and maintaining APIs is fundamental for building **cloud-native applications**. APIs act as the glue between microservices, third-party integrations, and client applications, ensuring flexibility and scalability in AWS-hosted systems.
+
+<P align="justify">Creating, extending, and maintaining APIs is fundamental for building **cloud-native applications**. APIs act as the glue between microservices, third-party integrations, and client applications, ensuring flexibility and scalability in AWS-hosted systems.</p>
 
 
 
 ## 1.7 Unit tests in development environments
 
 ### Why This Matters
-The exam expects you to know how to test AWS-integrated code locally/in dev without incurring cost, hitting real production resources, or requiring full cloud deployment for every test cycle — including mocking AWS services and using local emulation tools.
+<P align="justify">The exam expects you to know how to test AWS-integrated code locally/in dev without incurring cost, hitting real production resources, or requiring full cloud deployment for every test cycle — including mocking AWS services and using local emulation tools.</p>
 
 ---
 
@@ -640,7 +645,7 @@ def test_create_bucket():
 
 ### Definition
 
-**Messaging services** allow independent components of an application to communicate by sending and receiving discrete units of data ("messages") through an intermediary, rather than calling each other directly. The intermediary (a queue, topic, or event bus) temporarily holds messages, decoupling the producer (sender) from the consumer (receiver) in both time and location — the producer doesn't need the consumer to be available at the moment the message is sent, and the consumer processes messages at its own pace.
+<P align="justify">**Messaging services** allow independent components of an application to communicate by sending and receiving discrete units of data ("messages") through an intermediary, rather than calling each other directly. The intermediary (a queue, topic, or event bus) temporarily holds messages, decoupling the producer (sender) from the consumer (receiver) in both time and location — the producer doesn't need the consumer to be available at the moment the message is sent, and the consumer processes messages at its own pace.</p>
 
 On AWS, the core messaging services are:
 - **Amazon SQS** (Simple Queue Service) — point-to-point message queuing.
@@ -766,7 +771,7 @@ def lambda_handler(event, context):
 
 ### Definition
 
-Every AWS service can be controlled through a **REST-based control/data plane API**. The **AWS SDKs** (for Python, Java, JavaScript/TypeScript, .NET/C#, Go, etc.) are language-specific libraries that wrap these underlying APIs, handling request signing, serialization, retries, and pagination so developers can call AWS services programmatically instead of crafting raw HTTP requests. Writing application code that interacts with AWS services means using an SDK (or, less commonly, the raw API/CLI) to create, read, update, and delete AWS resources and data as part of the application's normal execution — for example, reading/writing to DynamoDB, uploading to S3, or invoking another Lambda function.
+<P align="justify">Every AWS service can be controlled through a **REST-based control/data plane API**. The **AWS SDKs** (for Python, Java, JavaScript/TypeScript, .NET/C#, Go, etc.) are language-specific libraries that wrap these underlying APIs, handling request signing, serialization, retries, and pagination so developers can call AWS services programmatically instead of crafting raw HTTP requests. Writing application code that interacts with AWS services means using an SDK (or, less commonly, the raw API/CLI) to create, read, update, and delete AWS resources and data as part of the application's normal execution — for example, reading/writing to DynamoDB, uploading to S3, or invoking another Lambda function.</p>
 
 ---
 
@@ -910,7 +915,7 @@ except ClientError as e:
 
 ### Definition
 
-**Streaming data** is a continuous, unbounded sequence of records generated in near real time (e.g., clickstream events, IoT sensor readings, application logs, financial transactions) that must be ingested, processed, and often analyzed with low latency, rather than arriving as a single, finite batch. Unlike a queue (SQS), where a message is typically removed once processed by one consumer, a **stream** retains an ordered, replayable log of records for a configurable retention period, allowing **multiple independent consumers** to read and reprocess the same data at their own pace. Handling streaming data on AWS means writing producer code to put records onto a stream and consumer code to read, process, and checkpoint progress through that stream.
+<P align="justify">**Streaming data** is a continuous, unbounded sequence of records generated in near real time (e.g., clickstream events, IoT sensor readings, application logs, financial transactions) that must be ingested, processed, and often analyzed with low latency, rather than arriving as a single, finite batch. Unlike a queue (SQS), where a message is typically removed once processed by one consumer, a **stream** retains an ordered, replayable log of records for a configurable retention period, allowing **multiple independent consumers** to read and reprocess the same data at their own pace. Handling streaming data on AWS means writing producer code to put records onto a stream and consumer code to read, process, and checkpoint progress through that stream.</p>
 
 ---
 
@@ -1036,13 +1041,13 @@ def lambda_handler(event, context):
 
 ### Definition
 
-**Amazon Q Developer** is AWS's generative AI–powered coding assistant, designed to support developers throughout the software development lifecycle — from writing and completing code, to reviewing, testing, upgrading, debugging, and troubleshooting AWS resources — using natural-language prompts inside supported IDEs, the AWS CLI, the AWS Management Console, and chat tools like Slack. It is Amazon's AI-powered coding assistant and the successor to AWS CodeWhisperer, originating as a rebrand and expansion of CodeWhisperer. For the exam, think of it as the AI pair-programmer that is deeply integrated with AWS services and IAM-based access, distinguishing it from generic code-completion tools.
+<P align="justify">**Amazon Q Developer** is AWS's generative AI–powered coding assistant, designed to support developers throughout the software development lifecycle — from writing and completing code, to reviewing, testing, upgrading, debugging, and troubleshooting AWS resources — using natural-language prompts inside supported IDEs, the AWS CLI, the AWS Management Console, and chat tools like Slack. It is Amazon's AI-powered coding assistant and the successor to AWS CodeWhisperer, originating as a rebrand and expansion of CodeWhisperer. For the exam, think of it as the AI pair-programmer that is deeply integrated with AWS services and IAM-based access, distinguishing it from generic code-completion tools.</p>
 
 ---
 
 ### 1. Core Capabilities
 
-Amazon Q Developer provides agentic coding — such as automatically generating features and performing refactors — cloud-aware chat, AWS CLI command generation, built-in security scans, and license-aware code completions. Key capabilities relevant to the exam:
+<P align="justify">Amazon Q Developer provides agentic coding — such as automatically generating features and performing refactors — cloud-aware chat, AWS CLI command generation, built-in security scans, and license-aware code completions. Key capabilities relevant to the exam:</p>
 
 - **Inline code suggestions/completions** — real-time, context-aware code suggestions as you type, similar in spirit to CodeWhisperer's original function, supporting many popular languages (Python, Java, JavaScript, TypeScript, C#, Go, and more).
 - **Chat-based assistance** — a conversational interface inside the IDE or CLI to ask questions, generate code from natural-language descriptions, or get explanations of existing code.
@@ -1078,13 +1083,13 @@ Amazon Q Developer provides agentic coding — such as automatically generating 
 
 ### 4. Recent Development Worth Knowing
 
-As of 2026, AWS has been **shifting focus toward its newer AI development tool, Kiro**, and has begun sunsetting parts of the standalone Q Developer product line (IDE plugins and paid subscriptions) — new signups closed in mid-2026, though existing customers continue to receive support for a transition period. This is a very recent, evolving situation, so if this topic is important for exam-day accuracy, verify AWS's current documentation for the latest state of Amazon Q Developer's availability and successor tooling.
+<P align="justify">As of 2026, AWS has been **shifting focus toward its newer AI development tool, Kiro**, and has begun sunsetting parts of the standalone Q Developer product line (IDE plugins and paid subscriptions) — new signups closed in mid-2026, though existing customers continue to receive support for a transition period. This is a very recent, evolving situation, so if this topic is important for exam-day accuracy, verify AWS's current documentation for the latest state of Amazon Q Developer's availability and successor tooling.</p>
 
 ## 1.12 Use Amazon EventBridge to Implement Event-Driven Patterns 
 
 ### Definition
 
-**Amazon EventBridge** is a serverless **event bus** service that receives events from AWS services, custom applications, and SaaS partners, then routes those events to one or more targets based on **rules** you define — without the event producer needing to know anything about the consumers. It is the core AWS service for implementing **event-driven architecture**: producers publish events describing "something that happened" (e.g., an order was created, a file was uploaded), and EventBridge decides, based on rule-matching, which target(s) should be invoked in response — enabling loosely coupled, choreographed communication between independent components.
+<P align="justify">**Amazon EventBridge** is a serverless **event bus** service that receives events from AWS services, custom applications, and SaaS partners, then routes those events to one or more targets based on **rules** you define — without the event producer needing to know anything about the consumers. It is the core AWS service for implementing **event-driven architecture**: producers publish events describing "something that happened" (e.g., an order was created, a file was uploaded), and EventBridge decides, based on rule-matching, which target(s) should be invoked in response — enabling loosely coupled, choreographed communication between independent components.</p>
 
 ---
 
@@ -1221,7 +1226,7 @@ def lambda_handler(event, context):
 
 ### Definition
 
-A **third-party service integration** is any dependency your application code calls outside of AWS-managed services — external APIs, payment processors, SaaS platforms, partner systems — that you don't control and whose availability, latency, and behavior can't be guaranteed by AWS SLAs. Implementing **resilient application code** for these integrations means designing your code so that failures, slowness, or unavailability of the third-party service degrade gracefully instead of cascading into failures of your own application. This builds directly on general fault-tolerance concepts (Skill 1.1.5) but focuses specifically on the added risk of depending on systems entirely outside AWS's and your organization's control.
+<P align="justify">A **third-party service integration** is any dependency your application code calls outside of AWS-managed services — external APIs, payment processors, SaaS platforms, partner systems — that you don't control and whose availability, latency, and behavior can't be guaranteed by AWS SLAs. Implementing **resilient application code** for these integrations means designing your code so that failures, slowness, or unavailability of the third-party service degrade gracefully instead of cascading into failures of your own application. This builds directly on general fault-tolerance concepts (Skill 1.1.5) but focuses specifically on the added risk of depending on systems entirely outside AWS's and your organization's control.</p>
 
 ---
 
