@@ -27,8 +27,8 @@
 # 3. Use data stores in application development
 
 ## 3.1 High cardinality partition keys for balanced partition access
-## 3.2 differences between query and scan operations
-## 3.3 Database consistency models
+## 3.2 Database consistency models
+## 3.3 differences between query and scan operations
 ## 3.4 Defining Amazon DynamoDB keys and indexing
 ## 3.5 Serializing and deserializing data to provide persistence to a data store
 ## 3.6 Use, manage, and maintain data stores
@@ -1791,8 +1791,30 @@ In DynamoDB, the partition key goes through a hash function to determine which p
 
 Summary: High cardinality means "many different value options". In NoSQL database design, you want this in the partition key to ensure that data is spread evenly across the system.
 
-## 3.2 differences between query and scan operations
-## 3.3 Database consistency models
+## 3.2 Database consistency models
+
+A database consistency model defines the rules that determine when and how changes made to data become visible to different users, processes, or nodes in a distributed system.
+
+In other words, it defines the level of assurance that all clients will see the same data after read and write operations.
+
+This concept is especially important in distributed architectures, NoSQL databases, and systems that use replication.
+
+**Why do we need consistency models?**
+
+Imagine an e-commerce application with three database servers:
+
+<img width="962" height="335" alt="Screenshot from 2026-11-26 08-28-07" src="https://github.com/user-attachments/assets/0d1b16e0-2d2e-44b4-8fdf-283fc8d92bec" />
+
+Node A received an update, but nodes B and C have not yet.
+
+If a customer checks the stock at node A, they will find 10 units. If another customer checks at node B, they will find 8.
+
+This happens because replication can take some time.
+
+Consistency models determine how this behavior will be handled.
+
+
+## 3.3 differences between query and scan operations
 ## 3.4 Defining Amazon DynamoDB keys and indexing
 ## 3.5 Serializing and deserializing data to provide persistence to a data store
 ## 3.6 Use, manage, and maintain data stores
