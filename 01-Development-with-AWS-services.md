@@ -1757,17 +1757,13 @@ It's the "address" of the item. Every direct read or write uses the partition ke
 
 Because DynamoDB applies a hash to the key, different values ​​tend to fall into different partitions. This spreads the data and traffic.
 
-**High cardinality**
+### High cardinality
 
 High cardinality is a statistical concept that, in the context of databases (especially NoSQL like DynamoDB), describes an attribute that has a large number of distinct and unique values.
 
 In simple terms: it's a field where the values ​​vary greatly and rarely repeat.
 
-📊 Practical Comparison
-
-To better understand, see the difference between high and low cardinality:
-
-High Cardinality (Many unique values):
+**High Cardinality (Many unique values):**
 
 * `UserID` (e.g., `user_001`, `user_002`, `user_003`...)
 * `CPF` or `Email`
@@ -1776,7 +1772,7 @@ High Cardinality (Many unique values):
 
 Characteristic: The more users or orders the application has, the more unique values ​​there will be. The distribution is naturally spread out.
 
-Low Cardinality (Few repeated values):
+**Low Cardinality (Few repeated values):**
 
 * `Status` (e.g., "Active", "Inactive", "Pending")
 * `Gender` (e.g., "Male", "Female")
