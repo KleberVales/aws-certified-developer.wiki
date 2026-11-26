@@ -1476,7 +1476,7 @@ You can define environment variables using several tools:
 
 **Practical Example of Use**
 
-A common scenario is controlling the log level. In a test environment, you can set the LOG_LEVEL variable to DEBUG to obtain more details, while in production it can be set to INFO to reduce the volume of logs.
+<P align="justify">A common scenario is controlling the log level. In a test environment, you can set the LOG_LEVEL variable to DEBUG to obtain more details, while in production it can be set to INFO to reduce the volume of logs.
 
 In Python, the code would look like this:
 
@@ -1491,31 +1491,33 @@ logging.getLogger().setLevel(log_level)
 
 ## 2.3 Processing the lifecycle of events and errors using code
 
-"Processing the lifecycle of events and errors using code" means writing the handler to communicate failures in a granular way that is consistent with the invocation model, instead of just letting any exception bounce and hoping that Lambda will resolve it.
+<P align="justify">"Processing the lifecycle of events and errors using code" means writing the handler to communicate failures in a granular way that is consistent with the invocation model, instead of just letting any exception bounce and hoping that Lambda will resolve it.
 
-AWS Lambda, in practice, deals with how your code should behave from the moment it receives an event until completion (success or failure), and how Lambda handles errors depending on the type of invocation.
+<P align="justify">AWS Lambda, in practice, deals with how your code should behave from the moment it receives an event until completion (success or failure), and how Lambda handles errors depending on the type of invocation.
 
-The central idea is: Lambda does not retrieval errors in the same way for all types of invocation. The code needs to be written knowing whether the function will be called synchronously, asynchronously, or through an event source mapping (such as streams and queues). Furthermore, batch error handling requires that the code knows how to report partial failures.
+<P align="justify">The central idea is: Lambda does not retrieval errors in the same way for all types of invocation. The code needs to be written knowing whether the function will be called synchronously, asynchronously, or through an event source mapping (such as streams and queues). Furthermore, batch error handling requires that the code knows how to report partial failures.
 
 🔄 **Event Lifecycle and the Role of Code**
 
-The lifecycle begins when the event reaches the function. The handler code (lambda_handler) is executed with the event object (data) and the context (invocation metadata). What happens next depends on how the invocation was made:
+<P align="justify">The lifecycle begins when the event reaches the function. The handler code (lambda_handler) is executed with the event object (data) and the context (invocation metadata). What happens next depends on how the invocation was made:
 
-- Synchronous invocation (e.g., API Gateway, ALB): the client waits for the response. If the code throws an exception, Lambda returns the error to the caller. Lambda does not automatically retry; the calling service decides whether to retry.
+<P align="justify">- Synchronous invocation (e.g., API Gateway, ALB): the client waits for the response. If the code throws an exception, Lambda returns the error to the caller. Lambda does not automatically retry; the calling service decides whether to retry.
 
-- Asynchronous invocation (e.g., S3, SNS): Lambda manages the queue. If the code returns an error (exception), by default Lambda retries up to 2 times (waiting 1 minute and then 2 minutes). If it fails after the attempts, the event can be discarded or sent to a DLQ (Dead Letter Queue) or failure target.
+<P align="justify">- Asynchronous invocation (e.g., S3, SNS): Lambda manages the queue. If the code returns an error (exception), by default Lambda retries up to 2 times (waiting 1 minute and then 2 minutes). If it fails after the attempts, the event can be discarded or sent to a DLQ (Dead Letter Queue) or failure target.
 
-- Event Source Mapping (e.g., DynamoDB Streams, Kinesis, SQS): Lambda reads batches from the source. If the code fails in the entire batch, Lambda retries the entire batch. For streams, this can block the shard until the event times out. Therefore, the code must be able to report failures item by item (partial batch response), allowing Lambda to retry only the items that failed.
+<P align="justify">- Event Source Mapping (e.g., DynamoDB Streams, Kinesis, SQS): Lambda reads batches from the source. If the code fails in the entire batch, Lambda retries the entire batch. For streams, this can block the shard until the event times out. Therefore, the code must be able to report failures item by item (partial batch response), allowing Lambda to retry only the items that failed.
 
 🛠️ **How the code implements error handling**
 
-The most important point of "processing the lifecycle using code" is writing the handler in a way that correctly communicates to Lambda what went right and what went wrong.
+<P align="justify">The most important point of "processing the lifecycle using code" is writing the handler in a way that correctly communicates to Lambda what went right and what went wrong.
 
 1. For simple asynchronous invocations (without batching):  
-Just throw the exception. The code doesn't need to do anything special besides ensuring the failure is propagated. Lambda handles retries and the externally configured failure target.
+
+<P align="justify">Just throw the exception. The code doesn't need to do anything special besides ensuring the failure is propagated. Lambda handles retries and the externally configured failure target.
 
 2. For batch processing (streams and SQS):  
-The code should catch exceptions per item and return a batchItemFailures structure (or equivalent in the SDK used). Conceptual example in Python for DynamoDB Streams:
+
+<P align="justify">The code should catch exceptions per item and return a batchItemFailures structure (or equivalent in the SDK used). Conceptual example in Python for DynamoDB Streams:
 
 ```python
 def handler(event, context):
@@ -1529,19 +1531,19 @@ def handler(event, context):
     return {"batchItemFailures": failures}
 ```
 
-This tells Lambda: "these specific items failed; retry only them, not the entire batch". Without this return, Lambda assumes everything failed and retry the entire batch, which can cause unnecessary reprocessing and delays.
+<P align="justify">This tells Lambda: "these specific items failed; retry only them, not the entire batch". Without this return, Lambda assumes everything failed and retry the entire batch, which can cause unnecessary reprocessing and delays.
 
 3. For fine-grained lifecycle control (asynchronous):
 
-The code can rely on the MaximumRetryAttempts and MaximumEventAgeInSeconds settings defined in the function. If the code wants to avoid retries for permanent errors, it can catch the exception and not rethrow it (swallow the error), but this must be done carefully so as not to silently miss events. A safer alternative is to manually send the event to a DLQ within the code.
+<P align="justify">The code can rely on the MaximumRetryAttempts and MaximumEventAgeInSeconds settings defined in the function. If the code wants to avoid retries for permanent errors, it can catch the exception and not rethrow it (swallow the error), but this must be done carefully so as not to silently miss events. A safer alternative is to manually send the event to a DLQ within the code.
 
 ⚠️ **Critical point: idempotence**
 
-Since Lambda can deliver the same event more than once (especially in asynchronous invocations and stream retries), the code must be idempotent. This means that processing the same event twice should not generate duplicate side effects (e.g., inserting the same record into the database twice). Error handling and the event lifecycle go hand in hand with idempotence: an error that triggers a retry cannot corrupt the system state.
+<P align="justify">Since Lambda can deliver the same event more than once (especially in asynchronous invocations and stream retries), the code must be idempotent. This means that processing the same event twice should not generate duplicate side effects (e.g., inserting the same record into the database twice). Error handling and the event lifecycle go hand in hand with idempotence: an error that triggers a retry cannot corrupt the system state.
 
 ## 2.4 Write and run test code using AWS tools and services
 
-This topic addresses a central principle: don't just test after deployment. You should use a suite of AWS tools to validate Lambda function logic at different layers (on-premise, cloud, integration), ensuring that the code behaves as expected before going into production.
+<P align="justify">This topic addresses a central principle: don't just test after deployment. You should use a suite of AWS tools to validate Lambda function logic at different layers (on-premise, cloud, integration), ensuring that the code behaves as expected before going into production.
 
 ### 🛠️ Three Layers of Testing Tools
 
@@ -1553,7 +1555,7 @@ This topic addresses a central principle: don't just test after deployment. You 
 
 ### 💻 Local Testing: Using SAM CLI
 
-This is the most recommended way to perform quick tests. The SAM CLI uses Docker to start a container that simulates the Lambda runtime environment, allowing you to run the function on your local machine.
+<P align="justify">This is the most recommended way to perform quick tests. The SAM CLI uses Docker to start a container that simulates the Lambda runtime environment, allowing you to run the function on your local machine.
 
 **Prerequisites**: Install AWS SAM CLI and Docker (or Finch).
 
@@ -1563,11 +1565,11 @@ This is the most recommended way to perform quick tests. The SAM CLI uses Docker
 sam local invoke MyFunction --event events/event.json
 ```
 
-When the function is executed, you will see the log output (stderr) and the function result (stdout). This allows you to quickly iterate through the code without worrying about cloud deployment costs.
+<P align="justify">When the function is executed, you will see the log output (stderr) and the function result (stdout). This allows you to quickly iterate through the code without worrying about cloud deployment costs.
 
 ### ☁️ Testing in the console: creating test events
 
-After deploying the function to AWS, you can validate it directly in the Lambda console. The essence of a "test event" is a JSON document that simulates the function's input event (such as an API Gateway request or an S3 file event).
+<P align="justify">After deploying the function to AWS, you can validate it directly in the Lambda console. The essence of a "test event" is a JSON document that simulates the function's input event (such as an API Gateway request or an S3 file event).
 
 **Operation steps**:
 1. In the function's "Test" tab, create a new test event.
@@ -1576,11 +1578,11 @@ After deploying the function to AWS, you can validate it directly in the Lambda 
 
 3. Click "Test," Lambda will execute the function synchronously and display the execution result and detailed logs.
 
-This method is suitable for quickly verifying if the function's behavior in the cloud is correct, especially when confirming problems related to the deployment environment.
+<P align="justify">This method is suitable for quickly verifying if the function's behavior in the cloud is correct, especially when confirming problems related to the deployment environment.
 
 ### 🧪 Integration Testing: Simulating AWS Services with Moto
 
-If your function depends on DynamoDB, S3, or SQS, connecting to real AWS resources for testing would be slow and expensive. The **Moto** library (for Python) can simulate these services locally.
+<P align="justify">If your function depends on DynamoDB, S3, or SQS, connecting to real AWS resources for testing would be slow and expensive. The **Moto** library (for Python) can simulate these services locally.
 
 **Example (simulating DynamoDB with PyTest)**:
 ```python
@@ -1613,7 +1615,7 @@ This way, you can fully test the function's database access logic without connec
 
 ## 2.5 Integrate Lambda functions with AWS services
 
-Topic 2.5 Integrating Lambda functions with AWS services essentially addresses the following: Lambda rarely works in isolation; it needs to be triggered by other services, call other services, or be orchestrated by workflow services. The central domain of this integration lies in choosing the correct integration method (event-driven triggering, event source mapping, or orchestration), and understanding the coupling relationship and error handling responsibilities between the parties.
+<P align="justify">Topic 2.5 Integrating Lambda functions with AWS services essentially addresses the following: Lambda rarely works in isolation; it needs to be triggered by other services, call other services, or be orchestrated by workflow services. The central domain of this integration lies in choosing the correct integration method (event-driven triggering, event source mapping, or orchestration), and understanding the coupling relationship and error handling responsibilities between the parties.
 
 ### 🔗 Three Main Integration Methods
 
@@ -1628,53 +1630,56 @@ In AWS documentation, Lambda integration with other services is primarily divide
 ### 🛠️ How to Implement Integration
 
 **1. Event-Driven Triggering: "Push" from the service to Lambda**
-This is the most common method. For example, when a file is uploaded to S3, S3 sends an event (JSON format) to Lambda, which is executed immediately. Configuration is usually done by adding a "trigger" in the Lambda console, and AWS automatically adds the necessary permissions to the function's resource policy. For services with synchronous invocation, such as API Gateway, it is necessary to ensure that the function's execution time does not exceed the service's integration timeout (e.g., the default REST API Gateway timeout is 29 seconds).
+
+<P align="justify">This is the most common method. For example, when a file is uploaded to S3, S3 sends an event (JSON format) to Lambda, which is executed immediately. Configuration is usually done by adding a "trigger" in the Lambda console, and AWS automatically adds the necessary permissions to the function's resource policy. For services with synchronous invocation, such as API Gateway, it is necessary to ensure that the function's execution time does not exceed the service's integration timeout (e.g., the default REST API Gateway timeout is 29 seconds).
 
 **2. Event Source Mapping: Lambda Performs Active Polling**
-For SQS queues or Kinesis/DynamoDB streams, Lambda is not "called," but rather configured with an event source mapping. Lambda initiates an internal process that continuously polls the data in the queue or stream and passes it to the function in batches. In this case, error handling is especially important (it is necessary to use `batchItemFailures` to report partial failures, as mentioned earlier), otherwise it can cause queue blocking or reprocessing of the entire batch.
+
+<P align="justify">For SQS queues or Kinesis/DynamoDB streams, Lambda is not "called," but rather configured with an event source mapping. Lambda initiates an internal process that continuously polls the data in the queue or stream and passes it to the function in batches. In this case, error handling is especially important (it is necessary to use `batchItemFailures` to report partial failures, as mentioned earlier), otherwise it can cause queue blocking or reprocessing of the entire batch.
 
 **3. Workflow Orchestration: Using Step Functions to Coordinate Complex Logic**
-When the workflow involves multiple steps (such as validation → payment → invoice issuance), it is not recommended to write all the logic in a single Lambda function. The correct approach is to divide it into multiple small functions and use Step Functions to control the execution order, error handling, and data transfer. The advantages of Step Functions are: support for **automatic retries and exponential backoff**, **conditional branching** (Choice state), **parallel processing**, and the ability to pause the flow awaiting human approval (using `waitForTaskToken`). AWS documentation explicitly recommends avoiding "Lambda monoliths," meaning not placing all orchestration logic within a single function.
+
+<P align="justify">When the workflow involves multiple steps (such as validation → payment → invoice issuance), it is not recommended to write all the logic in a single Lambda function. The correct approach is to divide it into multiple small functions and use Step Functions to control the execution order, error handling, and data transfer. The advantages of Step Functions are: support for **automatic retries and exponential backoff**, **conditional branching** (Choice state), **parallel processing**, and the ability to pause the flow awaiting human approval (using `waitForTaskToken`). AWS documentation explicitly recommends avoiding "Lambda monoliths," meaning not placing all orchestration logic within a single function.
 
 ### ⚠️ Design principles to observe
 
-**Keep functions stateless**: The Lambda runtime environment can be reused, but you shouldn't rely on the environment's internal state. Data that needs to be persisted (such as processing results) should be written to durable storage services like DynamoDB or S3 before the function terminates.
+<P align="justify">**Keep functions stateless**: The Lambda runtime environment can be reused, but you shouldn't rely on the environment's internal state. Data that needs to be persisted (such as processing results) should be written to durable storage services like DynamoDB or S3 before the function terminates.
 
-**Minimize coupling**: Each function should focus on processing the event it receives, without needing to know the overall workflow or the event's origin. Constants that change infrequently should be configured as environment variables, not directly hardcoded.
+<P align="justify">**Minimize coupling**: Each function should focus on processing the event it receives, without needing to know the overall workflow or the event's origin. Constants that change infrequently should be configured as environment variables, not directly hardcoded.
 
-**Attention to eventual consistency and idempotence**: In event-driven architectures, the delivery order of events may not be guaranteed, and duplicate deliveries may occur. The code should be designed to be idempotent (for example, using a unique ID for deduplication), otherwise it can cause problems such as data duplication or incorrect accounting.
+<P align="justify">**Attention to eventual consistency and idempotence**: In event-driven architectures, the delivery order of events may not be guaranteed, and duplicate deliveries may occur. The code should be designed to be idempotent (for example, using a unique ID for deduplication), otherwise it can cause problems such as data duplication or incorrect accounting.
 
 
 ## 2.6 Tuning Lambda functions for optimal performance
 
-This topic deals with measuring, understanding, and optimizing the latency, cost, and throughput of a Lambda function. For the DVA-C02 exam, the most frequently tested points are: memory/CPU, cold start, concurrency, initialization outside the handler, and connections.
+<P align="justify">This topic deals with measuring, understanding, and optimizing the latency, cost, and throughput of a Lambda function. For the DVA-C02 exam, the most frequently tested points are: memory/CPU, cold start, concurrency, initialization outside the handler, and connections.
 
 ### 1. Memory: the main lever
 
-In Lambda, you don't configure the CPU directly. You choose the memory (128 MB to 10,240 MB), and the CPU, network, and disk bandwidth increase proportionally.
+<P align="justify">In Lambda, you don't configure the CPU directly. You choose the memory (128 MB to 10,240 MB), and the CPU, network, and disk bandwidth increase proportionally.
 
 - With approximately 1,769 MB, the function has the equivalent of 1 full vCPU.
 - Above that, it gains more vCPUs (up to 6).
 - CPU-bound functions (encryption, compression, image processing) benefit greatly from more memory.
 - I/O-bound functions (waiting for API/database responses) benefit little.
 
-Counterintuitive, but important: more memory can reduce the cost. Lambda charges per GB-second. If doubling the memory makes the function run in less than half the time, you pay less and it's still faster.
+<P align="justify">Counterintuitive, but important: more memory can reduce the cost. Lambda charges per GB-second. If doubling the memory makes the function run in less than half the time, you pay less and it's still faster.
 
 | Memory | Duration | Relative Cost (GB-s) |
 |--------|----------|----------------------|
 | 512 MB | 1,000 ms | 0.5 GB × 1.0 s = 0.50 |
 | 1,024 MB | 400 ms | 1.0 GB × 0.4 s = 0.40 |
 
-Tool: AWS Lambda Power Tuning (an open-source project with Step Functions) runs the function with various memory configurations and shows the best balance between cost and speed. There is also AWS Compute Optimizer, which recommends memory based on historical data.
+<P align="justify">Tool: AWS Lambda Power Tuning (an open-source project with Step Functions) runs the function with various memory configurations and shows the best balance between cost and speed. There is also AWS Compute Optimizer, which recommends memory based on historical data.
 
 
 ## 2.7 Use Lambda functions to process and transform data in near real-time
 
-This topic deals with using Lambda as a streaming data processing layer: data arrives continuously, and Lambda validates, enriches, transforms, and forwards it in seconds.
+<P align="justify">This topic deals with using Lambda as a streaming data processing layer: data arrives continuously, and Lambda validates, enriches, transforms, and forwards it in seconds.
 
 ### 1. Core Concept
 
-"Near real-time" means latency of milliseconds to a few seconds between data being generated and processed. Instead of running batch jobs hourly, you react to each event or small batches of events.
+<P align="justify">"Near real-time" means latency of milliseconds to a few seconds between data being generated and processed. Instead of running batch jobs hourly, you react to each event or small batches of events.
 
 **Typical cases:**
 
@@ -1735,15 +1740,15 @@ def lambda_handler(event, context):
 
 ### DynamoDB
 
-Amazon DynamoDB is a fully managed, serverless NoSQL database service from AWS. In short, it's a database designed to deliver stable single-digit millisecond performance at any scale, without requiring you to manage servers or underlying infrastructure.
+<P align="justify">Amazon DynamoDB is a fully managed, serverless NoSQL database service from AWS. In short, it's a database designed to deliver stable single-digit millisecond performance at any scale, without requiring you to manage servers or underlying infrastructure.
 
 ### Partition
 
-A partition is a physical storage unit in DynamoDB. Think of it as a "piece" of your table, kept on SSD disks managed by AWS. When you create a table, DynamoDB doesn't store everything in one place: it divides the data into multiple partitions to allow for scaling.
+<P align="justify">A partition is a physical storage unit in DynamoDB. Think of it as a "piece" of your table, kept on SSD disks managed by AWS. When you create a table, DynamoDB doesn't store everything in one place: it divides the data into multiple partitions to allow for scaling.
 
 **Analogy**
 
-Imagine a huge library with many lockers. Instead of putting all the books in a single locker (which would be overcrowded and have long lines), you distribute the books among several lockers.
+<P align="justify">Imagine a huge library with many lockers. Instead of putting all the books in a single locker (which would be overcrowded and have long lines), you distribute the books among several lockers.
 
 - Library = table 
 - Lockers = partitions 
@@ -1756,7 +1761,7 @@ Imagine a huge library with many lockers. Instead of putting all the books in a 
 
 1. Locating the Item (Primary Role)
 
-It's the "address" of the item. Every direct read or write uses the partition key so DynamoDB knows exactly which partition to search, without scanning the entire table.
+<P align="justify">It's the "address" of the item. Every direct read or write uses the partition key so DynamoDB knows exactly which partition to search, without scanning the entire table.
 
 2. Distributing Data and Load (Consequence of Hashing)
 
@@ -1764,7 +1769,7 @@ Because DynamoDB applies a hash to the key, different values ​​tend to fall 
 
 ### High cardinality
 
-High cardinality is a statistical concept that, in the context of databases (especially NoSQL like DynamoDB), describes an attribute that has a large number of distinct and unique values.
+<P align="justify">High cardinality is a statistical concept that, in the context of databases (especially NoSQL like DynamoDB), describes an attribute that has a large number of distinct and unique values.
 
 In simple terms: it's a field where the values ​​vary greatly and rarely repeat.
 
@@ -1790,15 +1795,15 @@ Characteristic: The number of possible values ​​is limited and small. Many r
 
 In DynamoDB, the partition key goes through a hash function to determine which physical partition the data will be stored on.
 
-1. With High Cardinality (Good): Since there are millions of different `UserID`s, the hash spreads these IDs across many partitions. The read and write load is balanced.
+<P align="justify">1. With High Cardinality (Good): Since there are millions of different `UserID`s, the hash spreads these IDs across many partitions. The read and write load is balanced.
 
-2. With Low Cardinality (Bad): If you use `Status` as the partition key, all items with the status "Active" will go to the same partition. This creates a hot partition, which overloads a single server while the others remain idle, causing slowness and throttling errors.
+<P align="justify">2. With Low Cardinality (Bad): If you use `Status` as the partition key, all items with the status "Active" will go to the same partition. This creates a hot partition, which overloads a single server while the others remain idle, causing slowness and throttling errors.
 
-Summary: High cardinality means "many different value options". In NoSQL database design, you want this in the partition key to ensure that data is spread evenly across the system.
+<P align="justify">Summary: High cardinality means "many different value options". In NoSQL database design, you want this in the partition key to ensure that data is spread evenly across the system.
 
 ## 3.2 Database consistency models
 
-A database consistency model defines the rules that determine when and how changes made to data become visible to different users, processes, or nodes in a distributed system.
+<P align="justify">A database consistency model defines the rules that determine when and how changes made to data become visible to different users, processes, or nodes in a distributed system.
 
 In other words, it defines the level of assurance that all clients will see the same data after read and write operations.
 
@@ -1820,13 +1825,13 @@ Consistency models determine how this behavior will be handled.
 
 ### The problem that consistency solves
 
-In DynamoDB, each item is replicated across 3 Availability Zones. When you write data, it needs to be copied to these replicas, and this copying takes a short time (typically less than 1 second). Consistency is the guarantee that a read returns the most recent data, despite these replicas.
+<P align="justify">In DynamoDB, each item is replicated across 3 Availability Zones. When you write data, it needs to be copied to these replicas, and this copying takes a short time (typically less than 1 second). Consistency is the guarantee that a read returns the most recent data, despite these replicas.
 
 ### DynamoDB Consistency Models
 
 **1. Eventually Consistent (Default)**
 
-Reads can be serviced by any replica, including one that hasn't yet received the latest write. If you read immediately after writing, you might receive the old data. After a short interval, all replicas converge to the same value.
+<P align="justify">Reads can be serviced by any replica, including one that hasn't yet received the latest write. If you read immediately after writing, you might receive the old data. After a short interval, all replicas converge to the same value.
 
 - Faster and cheaper
 - Consumes 0.5 RCU per read of up to 4 KB
@@ -1835,7 +1840,7 @@ Reads can be serviced by any replica, including one that hasn't yet received the
 
 **2. Strongly Consistent**
 
-Reads are directed to the partition leader, which always has the most up-to-date data. You are guaranteed to see the result of all previously confirmed writes.
+<P align="justify">Reads are directed to the partition leader, which always has the most up-to-date data. You are guaranteed to see the result of all previously confirmed writes.
 
 - Consumes 1 RCU per read of up to 4 KB (double the amount)
 - Slightly higher latency
@@ -1871,7 +1876,7 @@ table.get_item(Key={"pedidoId": "1001"}, ConsistentRead=True)
 
 ### Summary
 
-Eventual consistency is cheaper and faster, but may return outdated data. Strong consistency guarantees the most recent data, at the cost of 2x the RCU consumption and lower availability. Transactions guarantee ACID across multiple items, at a cost of 2x.
+<P align="justify">Eventual consistency is cheaper and faster, but may return outdated data. Strong consistency guarantees the most recent data, at the cost of 2x the RCU consumption and lower availability. Transactions guarantee ACID across multiple items, at a cost of 2x.
 
 
 ## 3.3 differences between query and scan operations
