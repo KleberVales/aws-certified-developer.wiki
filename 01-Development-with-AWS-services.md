@@ -2333,6 +2333,19 @@ Armazenamento = meio (onde o dado fica)
 - Not all storage is persistent in the strict sense: an in-memory cache (e.g., Redis without persistence configured) is storage, but the data can be volatile. A relational database or DynamoDB, on the other hand, offers durable persistence.
 - Not all persistence requires traditional external "storage": a file on local disk is persistence via file storage.
 
+### 6. Common serialization formats
+
+AWS applications can use different formats depending on the use case.
+
+**6.1 JSON (JavaScript Object Notation)**
+
+- Text-based format.
+- Human-readable.
+- Common in REST APIs.
+- Widely used for data exchange.
+
+Example: API Gateway receiving JSON from a client.
+
 
 ## 3.6 Use, manage, and maintain data stores
 
