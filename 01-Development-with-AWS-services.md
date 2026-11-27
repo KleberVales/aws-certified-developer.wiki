@@ -2472,53 +2472,13 @@ This is exam-style study material (it maps to AWS Certified Developer – Associ
 
 ### 1. USE: working with data stores from code
 
-#### DynamoDB operations
+#### 🗄️ Amazon RDS (Relational Database)
 
-| Operation | Purpose | Key point |
-|---|---|---|
-| `PutItem` | Create or replace an item | Overwrites unless you add a condition |
-| `GetItem` | Read one item by full primary key | Eventually consistent by default; `ConsistentRead=true` for strong |
-| `UpdateItem` | Modify attributes in place | Supports atomic counters and update expressions |
-| `DeleteItem` | Remove an item | Can be conditional |
-| `BatchGetItem` / `BatchWriteItem` | Up to 100 reads / 25 writes per call | **Not atomic**; check `UnprocessedItems` and retry |
-| `TransactWriteItems` / `TransactGetItems` | All-or-nothing across items and tables | Costs 2x capacity; use only when atomicity is needed |
+The essence of the operation: Executing SQL commands.
 
-**Conditional writes and optimistic locking.** Use a `version` attribute and a `ConditionExpression`. If another writer changed the item first, you get `ConditionalCheckFailedException`, then re-read and retry.
-
-```python
-table.update_item(
-    Key={"pk": "ORDER#123"},
-    UpdateExpression="SET #s = :new, version = version + :one",
-    ConditionExpression="version = :expected",
-    ExpressionAttributeNames={"#s": "status"},
-    ExpressionAttributeValues={":new": "SHIPPED", ":expected": 4, ":one": 1},
-)
-```
-
-**Pagination.** `Query` and `Scan` return at most 1 MB per call. Loop on `LastEvaluatedKey` and pass it back as `ExclusiveStartKey`.
-
-#### Relational databases (RDS / Aurora)
-
-- Applications connect with standard drivers (JDBC, psycopg2, and so on) through the **endpoint**. Use the **cluster endpoint** for writes and the **reader endpoint** for reads on Aurora.
-- **Lambda and connection exhaustion.** Many concurrent Lambda invocations can open too many connections. The fix is **RDS Proxy**: it pools and shares connections, reduces failover time, and integrates with Secrets Manager and IAM auth.
-- Create connections **outside the handler** so warm invocations reuse them.
-- Use **parameterized queries** to prevent SQL injection.
-
-#### S3 as a data store
-
-- `PutObject`, `GetObject`, and `DeleteObject` for single objects. Use **multipart upload** for large files (recommended above 100 MB, required above 5 GB).
-- **Presigned URLs** give temporary access without sharing credentials.
-- Use `Range` GETs to fetch partial objects.
-
-#### Error handling and resilience
-
-- Throttling shows up as `ProvisionedThroughputExceededException` (DynamoDB) or `SlowDown` / 503 (S3).
-- The correct response is **retry with exponential backoff and jitter**. The AWS SDKs do this automatically, and you can tune max attempts and retry mode.
-- Don't retry in a tight loop, and don't just "increase the timeout."
-
----
-
-
+- Writing: Use INSERT, UPDATE, DELETE to manipulate records in tables.
+- Reading: Use SELECT to query, combining with WHERE, JOIN, and other clauses to filter and associate data.
+- Characteristics: Supports transactions (ACID), data is strongly structured (tables, rows, columns), operations are based on standard SQL statements, and the specific connection mode depends on the database engine (MySQL, PostgreSQL, etc.).
 
 ## 3.7 Manage data lifecycles
 
