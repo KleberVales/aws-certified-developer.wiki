@@ -2624,6 +2624,14 @@ This is an illustrative policy, not a universal retention recommendation.
 
 The objective is to avoid paying for expensive storage when the data no longer requires frequent access.
 
+### 3.7.3 Data retention policies
+
+### 3.7.4 Amazon S3 Lifecycle Management
+
+### 3.7.5 DynamoDB Time to Live (TTL)
+
+### 3.7.6 Amazon CloudWatch Logs retention
+
 ## 3.8 Data caching services
 
 ## 3.9 Specialized data storage based on access patterns
