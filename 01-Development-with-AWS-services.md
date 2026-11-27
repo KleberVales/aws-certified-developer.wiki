@@ -2506,6 +2506,14 @@ The essence of the operation: Using cache commands like Redis/Valkey or Memcache
 - Read: GET, LRANGE, HGET, etc.
 - Characteristic: Closest to the traditional "read and write" concept, but generally used to accelerate access to hot data, the data is in memory (with persistence option), focusing on extremely low latency and not on complex queries.
 
+### 2. MANAGE: capacity, scaling, security, and availability
+
+#### Capacity and Scalability Configuration
+
+#### Security Configuration
+
+#### Availability and Durability Guarantee
+
 ## 3.7 Manage data lifecycles
 
 ## 3.8 Data caching services
