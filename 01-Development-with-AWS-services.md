@@ -2470,7 +2470,7 @@ This is exam-style study material (it maps to AWS Certified Developer – Associ
 
 ---
 
-### 1. USE: working with data stores from code
+### 3.6.1 USE: working with data stores from code
 
 To master read and write operations on different data stores from an application perspective (i.e., through code/SDK).
 
@@ -2506,7 +2506,7 @@ The essence of the operation: Using cache commands like Redis/Valkey or Memcache
 - Read: GET, LRANGE, HGET, etc.
 - Characteristic: Closest to the traditional "read and write" concept, but generally used to accelerate access to hot data, the data is in memory (with persistence option), focusing on extremely low latency and not on complex queries.
 
-### 2. MANAGE: capacity, scaling, security, and availability
+### 3.6.2 MANAGE: capacity, scaling, security, and availability
 
 #### Capacity and Scalability Configuration
 
