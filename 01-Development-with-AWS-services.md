@@ -2224,7 +2224,7 @@ Defines which attributes will be available in the index.
 
 ## 3.5 Serializing and deserializing data to provide persistence to a data store
 
-### What is serialization?
+### 3.5.1 What is serialization?
 
 **Serialization** is the process of converting an object or data structure into a format that can be stored or transmitted.
 
@@ -2267,7 +2267,7 @@ The application can serialize this object into JSON:
 
 Now the object is represented in a standardized format that can be stored or transmitted.
 
-### What is deserialization?
+### 3.5.2 What is deserialization?
 
 **Deserialization** is the reverse process.
 
@@ -2304,7 +2304,7 @@ Output:
 Kleber
 ```
 
-### 5. What is data persistence?
+### 3.5.3 What is data persistence?
 
 **Storage**
 
@@ -2333,11 +2333,11 @@ Armazenamento = meio (onde o dado fica)
 - Not all storage is persistent in the strict sense: an in-memory cache (e.g., Redis without persistence configured) is storage, but the data can be volatile. A relational database or DynamoDB, on the other hand, offers durable persistence.
 - Not all persistence requires traditional external "storage": a file on local disk is persistence via file storage.
 
-### 6. Common serialization formats
+### 3.5.4 Common serialization formats
 
 AWS applications can use different formats depending on the use case.
 
-**6.1 JSON (JavaScript Object Notation)**
+**a. JSON (JavaScript Object Notation)**
 
 - Text-based format.
 - Human-readable.
@@ -2346,14 +2346,14 @@ AWS applications can use different formats depending on the use case.
 
 Example: API Gateway receiving JSON from a client.
 
-**6.2 XML (Extensible Markup Language)**
+**b. XML (Extensible Markup Language)**
 
 - Text-based format.
 - Uses tags to represent information.
 - Supports structured and hierarchical data.
 - Common in legacy integrations and SOAP services.
 
-**6.3 CSV (Comma-Separated Values)**
+**c. CSV (Comma-Separated Values)**
 
 - Text-based tabular format.
 - Represents data using rows and columns.
@@ -2361,21 +2361,21 @@ Example: API Gateway receiving JSON from a client.
 
 Example: exporting customer records for analysis.
 
-**6.4 Protocol Buffers (Protobuf)**
+**d. Protocol Buffers (Protobuf)**
 
 - Binary serialization format developed by Google.
 - Compact and efficient.
 - Uses predefined schemas.
 - Useful for high-performance communication between services.
 
-**6.5 Apache Avro**
+**e. Apache Avro**
 
 - Binary-oriented data serialization system.
 - Uses schemas, commonly defined in JSON.
 - Useful in distributed data processing and event streaming.
 - Often associated with Apache Kafka ecosystems.
 
-### Format comparison
+#### Format comparison
 
 | Format   | Representation       | Main characteristic        |
 | -------- | -------------------- | -------------------------- |
@@ -2387,7 +2387,7 @@ Example: exporting customer records for analysis.
 
 **Exam tip:** JSON is readable and widely used in APIs. Protobuf and Avro are useful when compact serialization and schema-based communication are important.
 
-### 8. Serialization in AWS services
+### 3.5.5 Serialization in AWS services
 
 Serialization is particularly important when applications interact with AWS services.
 
@@ -2423,7 +2423,7 @@ Applications serialize records into bytes before sending them to a stream.
 
 Example: transmitting sensor readings or application events.
 
-### Important concepts for the AWS exam
+### 3.5.6 Important concepts for the AWS exam
 
 **Schema evolution**
 
