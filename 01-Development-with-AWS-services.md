@@ -2310,21 +2310,17 @@ Kleber
 
 Storage is the "where"—the physical medium or service that holds the data.
 
-It refers to the infrastructure or mechanism that stores bytes: hard drive, SSD, database, object storage (S3), cache (ElastiCache), etc.
-
-It is a resource (capacity, durability, throughput, cost).
-
-Example: "DynamoDB is a data storage service."
+- It refers to the infrastructure or mechanism that stores bytes: hard drive, SSD, database, object storage (S3), cache (ElastiCache), etc.
+- It is a resource (capacity, durability, throughput, cost).
+- Example: "DynamoDB is a data storage service."
 
 **Persistence**
 
 Persistence is the "how and why"—the property/characteristic of data surviving the process that created it.
 
-It refers to the behavior of the data over time: does it continue to exist after the application is terminated, the server is restarted, or the process fails?
-
-It is a guarantee of durability (the data is not lost when RAM is freed).
-
-Example: "By serializing the object and saving it to DynamoDB, I ensured the persistence of that object."
+- It refers to the behavior of the data over time: does it continue to exist after the application is terminated, the server is restarted, or the process fails?
+- It is a guarantee of durability (the data is not lost when RAM is freed).
+- Example: "By serializing the object and saving it to DynamoDB, I ensured the persistence of that object."
 
 **The Relationship Between the Two**
 
