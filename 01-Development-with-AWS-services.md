@@ -2224,6 +2224,507 @@ Defines which attributes will be available in the index.
 
 ## 3.5 Serializing and deserializing data to provide persistence to a data store
 
+### 2. What is serialization?
+
+**Serialization** is the process of converting an object or data structure into a format that can be stored or transmitted.
+
+Applications work with objects in memory, but databases, files and messaging systems need data represented in a format they can store or transport.
+
+For example, imagine a Java application managing customers.
+
+An object in memory:
+
+```
+public class Customer {
+
+    private Long id;
+    private String name;
+    private String email;
+
+    // Constructor, getters and setters
+}
+```
+
+An instance:
+
+```
+Customer customer = new Customer(
+    1L,
+    "Kleber",
+    "kleber@email.com"
+);
+```
+
+The application can serialize this object into JSON:
+
+```
+{
+  "id": 1,
+  "name": "Kleber",
+  "email": "kleber@email.com"
+}
+```
+
+Now the object is represented in a standardized format that can be stored or transmitted.
+
+**Serialization process**
+
+**Java Object**
+
+Customer instance in memory
+
+Serialization
+
+**JSON Representation**
+
+Portable data representation
+
+**Data Store**
+
+Database, file or object storage
+
+**Important:** Serialization does not necessarily mean JSON. JSON is just one of several possible serialization formats.
+
+### 3. What is deserialization?
+
+**Deserialization** is the reverse process.
+
+It converts serialized data back into an object or data structure that an application can use.
+
+For example, the application retrieves JSON from a database:
+
+```
+{
+  "id": 1,
+  "name": "Kleber",
+  "email": "kleber@email.com"
+}
+```
+
+It converts that JSON into a Java object:
+
+```
+Customer customer = objectMapper.readValue(
+    json,
+    Customer.class
+);
+```
+
+The application can now access its properties:
+
+```
+System.out.println(customer.getName());
+```
+
+Output:
+
+```
+Kleber
+```
+
+**Deserialization process**
+
+**Data Store**
+
+Retrieve serialized data
+
+**JSON Representation**
+
+Deserialization
+
+**Java Object**
+
+Ready for application processing
+
+### 4. Serialization vs. Deserialization
+
+| Aspect    | Serialization           | Deserialization |
+| --------- | ----------------------- | --------------- |
+| Direction | Object → Data           | Data → Object   |
+| Purpose   | Store or transmit       | Recover and use |
+| Input     | Object                  | Serialized data |
+| Output    | JSON, XML, binary, etc. | Object          |
+| Example   | Customer → JSON         | JSON → Customer |
+
+The two operations work together to enable data persistence.
+
+### 5. What is data persistence?
+
+**Data persistence** means retaining data beyond the lifetime of an application or its execution.
+
+Consider a Spring Boot application:
+
+1. A customer registers.
+2. The application creates a Customer object in memory.
+3. The object is converted into a storage-compatible representation.
+4. The data is saved in a persistent data store.
+5. The application restarts.
+6. The data is retrieved and reconstructed for application use.
+
+Without persistence, data held only in RAM would disappear when the application terminates.
+
+[Relational Databases and SQL for data analytics · Specrom Analytics](https://images.openai.com/static-rsc-4/2ZXXY6w85KI9B829kGhFfu83LYaME_NpMD8GBA9UW7HtOjIcx0Bp6T8nvbPzPamjSJk1csh-2P5Z4Ojb986QI9_ySj2S1PaU-Ck_spSoOXcX3tYBWxzA0AF3EdXMlqi53Q_RrPYMwp7yfQd3_ULMm_XQo_54EpIWJ8ONuRw_vzI?purpose=inline)
+
+[specrom.com](https://www.specrom.com/blog/relational-databases-sql/?utm_source=chatgpt.com)
+
+**Important distinction:**
+
+- Serialization: converts data into a storable or transferable representation.
+- Persistence: ensures data is retained.
+- Storage: the actual destination, such as Amazon S3, DynamoDB or RDS.
+
+Serialization supports persistence, but it does not provide persistence by itself.
+
+### 6. Common serialization formats
+
+AWS applications can use different formats depending on the use case.
+
+**6.1 JSON (JavaScript Object Notation)**
+
+- Text-based format.
+- Human-readable.
+- Common in REST APIs.
+- Widely used for data exchange.
+
+Example: API Gateway receiving JSON from a client.
+
+[XML file icon for software development, data exchange, and web technologies with orange accents](https://images.openai.com/static-rsc-4/J21FpbSGX24BRMvgwddvK_U4DmJLNJMsPNidqhRcQNABUvEUcxu7UIPdc9CBQxA9T0tnB2h0MZNMDsg_ZvAgndCPDY-CZkWGXmB_kJI0Fcb7V-TDGb8RQDbB8_vBmNFS-upoIXGIvLIJifb-PpofBnu6mWsvqLmD6UfEUTOFeFqtpYnk6fCYpcs7N4npsGzd?purpose=inline)
+
+**6.2 XML (Extensible Markup Language)**
+
+- Text-based format.
+- Uses tags to represent information.
+- Supports structured and hierarchical data.
+- Common in legacy integrations and SOAP services.
+
+[CSV File Icon. Vector File Format. CSV File Extension Modern Flat Design](https://images.openai.com/static-rsc-4/SZ90e5dQAWQTrlPnvVheMbKvCPrj-5OCsApuDyTKsPkt6IsoWdosO7vb9Ev_3xVDdHuSWB2EXb1iPaOXTF8W8HjwDNYRFDjofKY4_DyVN11MsfNiSoyQoR4GrG4S7PWmr9HhYjAgvpwktZZmQE6DIZBfPN6ZfbWFfE2ahL2Nn51Ay6Wmp3SKkvu8psW8XK6W?purpose=inline)
+
+**6.3 CSV (Comma-Separated Values)**
+
+- Text-based tabular format.
+- Represents data using rows and columns.
+- Useful for importing, exporting and analytics.
+
+Example: exporting customer records for analysis.
+
+[Protocol Buffer Basics: Go](https://images.openai.com/static-rsc-4/bImLQOyPDjCIU1VNItmAZeh9J7LuVM8XSe9bc0uLw72Vrjtg-51qFNPRp5XBjYgNfRgsE-pnm53M2ZlmNW35fx2mjYL5yETfJls1esFj3Gu_siWFSPSrlOAJbJdUXdxM3Yqv1uf1mfcgSIc852s0-EO_SaM3doLRGOwjzv1JKhM?purpose=inline)
+
+**6.4 Protocol Buffers (Protobuf)**
+
+- Binary serialization format developed by Google.
+- Compact and efficient.
+- Uses predefined schemas.
+- Useful for high-performance communication between services.
+
+[Apache Avro Logo PNG Vector (SVG) Free Download](https://images.openai.com/static-rsc-4/uzdIlWQGLqyCImrMkPaOmX3WbKQW_jluLRv9V2VngIbgJJTghawZyR2H3bV0Y1JucK8uoHtTVC0MGgBLIpz9dwrt51U5LUEh7DJ1ZD_d-HTHVX-JLx0iWHkmY1CiU7roCYl8PSraWjeKBP8ye0uYSbDSVJujaIMFFMgvsAmcwxI?purpose=inline)
+
+**6.5 Apache Avro**
+
+- Binary-oriented data serialization system.
+- Uses schemas, commonly defined in JSON.
+- Useful in distributed data processing and event streaming.
+- Often associated with Apache Kafka ecosystems.
+
+#### **Format comparison**
+
+| Format   | Representation       | Main characteristic        |
+| -------- | -------------------- | -------------------------- |
+| JSON     | Text                 | Human-readable             |
+| XML      | Text                 | Tag-based structure        |
+| CSV      | Text                 | Tabular data               |
+| Protobuf | Binary               | Compact and efficient      |
+| Avro     | Binary / JSON schema | Schema-based data exchange |
+
+**Exam tip:** JSON is readable and widely used in APIs. Protobuf and Avro are useful when compact serialization and schema-based communication are important.
+
+### 7. Serialization in Java applications
+
+As a Java/Spring backend developer, you will frequently work with serialization and deserialization.
+
+One of the most common libraries is **Jackson**.
+
+Spring Boot Web applications generally include Jackson through their web dependencies.
+
+#### 7.1 Serialization with Jackson
+
+```
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+public class SerializationExample {
+
+    public static void main(String[] args) throws Exception {
+
+        ObjectMapper mapper = new ObjectMapper();
+
+        Customer customer = new Customer(
+            1L,
+            "Kleber",
+            "kleber@email.com"
+        );
+
+        // Object -> JSON
+        String json = mapper.writeValueAsString(customer);
+
+        System.out.println(json);
+    }
+}
+```
+
+Output:
+
+```
+{"id":1,"name":"Kleber","email":"kleber@email.com"}
+```
+
+The method:
+
+```
+mapper.writeValueAsString(customer);
+```
+
+Serializes the Java object into a JSON string.
+
+#### 7.2 Deserialization with Jackson
+
+```
+ObjectMapper mapper = new ObjectMapper();
+
+String json = """
+    {
+        "id": 1,
+        "name": "Kleber",
+        "email": "kleber@email.com"
+    }
+    """;
+
+// JSON -> Object
+Customer customer = mapper.readValue(
+    json,
+    Customer.class
+);
+```
+
+The method:
+
+```
+mapper.readValue(json, Customer.class);
+```
+
+Deserializes the JSON into a Customer object.
+
+#### 7.3 Important Jackson methods
+
+| Method                 | Function                    |
+| ---------------------- | --------------------------- |
+| `writeValueAsString()` | Object → JSON string        |
+| `writeValue()`         | Object → output destination |
+| `readValue()`          | JSON → Java object          |
+| `writeValueAsBytes()`  | Object → JSON bytes         |
+| `readTree()`           | JSON → JsonNode tree        |
+
+### 8. Serialization in AWS services
+
+Serialization is particularly important when applications interact with AWS services.
+
+Here are practical examples:
+
+[Microsoft Azure Blob Storage | Integrations | OneTrust](https://images.openai.com/static-rsc-4/uCxoznvyfW0s9gfHCxXjejVVc2uQujFIVJDBI6Ive0cuQtU3_3yOz1N7ZpM14ZqMlfa511xdkZ9EJiLnigW-i7BFRlTX68vZnA7AASzn6pogVT0vi7q3f4Eo67tQ4o93iP0kX80llOJyqIZgsl2oOVR7RTwk_sKSwhDb-1-8SoE?purpose=inline)
+
+**Amazon DynamoDB**
+
+DynamoDB stores structured items with attributes and data types.
+
+AWS SDK for Java supports mapping Java objects to DynamoDB items and reconstructing them.
+
+Example: saving a Customer object as a DynamoDB item.
+
+[S3 | mbedded.ninja](https://images.openai.com/static-rsc-4/HPWtjHquy2HLr0XIhRLkqdgj8aPKpYmql5uY2lGUSdCOc-iQo-xrH8bGB8KGjhmVczloIaBb-GO3jiv5iSZj2tLKUD7vF205W4W8OYRTZb6vbSwBHwIKmim-3-33OD0XgvQm3oLqOE4BrmX5lR76WTPdF5gvYjVwjUMNAGhgtxU?purpose=inline)
+
+**Amazon S3**
+
+S3 stores objects such as files and documents.
+
+Your application can serialize an object into JSON and upload it as an S3 object.
+
+Example: storing customer information in a JSON file.
+
+[Understanding AWS SQS — A Message Queue Service on cloud | by Ankush Chavan | LinuxWorld Informatics Pvt. Ltd. | Medium](https://images.openai.com/static-rsc-4/hSpLrgcWYl7RUHEmjwfB8wlE6sKYrla5DPdbNvCUURC9wjNcnqyLEw8nNKyMMy2Go_JAAQE4KKaggxNr-uIztuNnWSDN6QDU6Qr3FRSFA12CvGTwqmIX5QhoOt2n2o-0hazE4m_hWXGDOgsRXnb3-aMq1DxAZAfDu36DaV4H58k?purpose=inline)
+
+**Amazon SQS**
+
+SQS transports messages between distributed application components.
+
+Applications commonly serialize messages into JSON before sending them.
+
+Example: sending an OrderCreated event to an SQS queue.
+
+[Cloud Icons | Amazon Kinesis](https://images.openai.com/static-rsc-4/395YRyb3yU8vjoh8nO7gD76k6OHXL5UBYC7tZOyXeJVcH1vAfL434gFlz7ruIRtrpbNV7_fYg0Pm_SERLUmravwb07JtrBs0eGeSMBp_5rfQsqcaYlx7Zds3Jn3z9lyJolehTVJ0pCLRtN3nW7nk-oxfZVfBVnYFS_MuNOupCWo?purpose=inline)
+
+**Amazon Kinesis Data Streams**
+
+Applications serialize records into bytes before sending them to a stream.
+
+Example: transmitting sensor readings or application events.
+
+#### Practical AWS architecture example
+
+Imagine an e-commerce application built with Spring Boot.
+
+When a customer places an order:
+
+**Order Service**
+
+Java Order object
+
+Serialize into JSON
+
+**Amazon SQS**
+
+Transports the serialized message
+
+Receive and deserialize
+
+**Inventory Service**
+
+Reconstructs the Java Order object
+
+**Amazon DynamoDB**
+
+Persists order or inventory data
+
+This demonstrates how serialization enables communication and persistence in distributed applications.
+
+### 9. Important concepts for the AWS exam
+
+#### 9.1 Schema evolution
+
+A schema defines the structure of serialized data.
+
+For example, the original Customer schema:
+
+```
+{
+  "id": 1,
+  "name": "Kleber"
+}
+```
+
+A new version adds an age attribute:
+
+```
+{
+  "id": 1,
+  "name": "Kleber",
+  "age": 37
+}
+```
+
+The challenge: older applications might not understand the new attribute.
+
+Schema evolution is the process of changing data structures while maintaining compatibility between different application versions.
+
+Common compatibility approaches:
+
+- Backward compatibility: newer consumers can read older data.
+- Forward compatibility: older consumers can read newer data, provided the format and compatibility rules support it.
+- Full compatibility: both directions are supported.
+
+This is particularly important with event-driven architectures and Kafka.
+
+#### 9.2 Serialization performance
+
+Serialization formats can affect:
+
+- Message size.
+- Network bandwidth.
+- Processing time.
+- CPU utilization.
+- Storage consumption.
+
+For example, binary formats such as Protobuf can reduce message size compared with verbose text formats such as JSON.
+
+However, performance depends on the data structure, implementation and workload.
+
+#### **9.3 Security considerations**
+
+Serialized data must be handled carefully.
+
+Important practices:
+
+- Validate incoming data.
+- Avoid unsafe deserialization of untrusted objects.
+- Apply access controls to stored data.
+- Encrypt sensitive information where appropriate.
+- Avoid storing confidential information unnecessarily.
+
+Java's native object deserialization can introduce security vulnerabilities when untrusted serialized data is processed.
+
+### **10. Native Java serialization vs. JSON**
+
+Java also has its own native serialization mechanism.
+
+Example:
+
+```
+public class Customer implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    private Long id;
+    private String name;
+}
+```
+
+Java native serialization converts objects into a binary representation using `ObjectOutputStream` and reconstructs them using `ObjectInputStream`.
+
+Example:
+
+```
+ObjectOutputStream output =
+    new ObjectOutputStream(new FileOutputStream("customer.ser"));
+
+output.writeObject(customer);
+output.close();
+```
+
+Deserialization:
+
+```
+ObjectInputStream input =
+    new ObjectInputStream(new FileInputStream("customer.ser"));
+
+Customer customer = (Customer) input.readObject();
+
+input.close();
+```
+
+**Important distinction:**
+
+| Java native serialization                      | JSON serialization                                                     |
+| ---------------------------------------------- | ---------------------------------------------------------------------- |
+| Binary representation                          | Text representation                                                    |
+| Java-oriented                                  | Language-independent                                                   |
+| Uses Serializable                              | Does not require Serializable                                          |
+| Uses ObjectOutputStream                        | Commonly uses Jackson                                                  |
+| Can create security risks with untrusted input | Also requires validation, but avoids Java native object reconstruction |
+
+For REST APIs and distributed services, JSON is generally a more interoperable choice than Java native serialization.
+
+### **11. AWS Developer Associate – What to remember**
+
+**Key exam takeaways**
+
+1. Serialization converts objects into a format suitable for storage or transmission.
+2. Deserialization reconstructs objects from serialized data.
+3. Serialization supports data persistence but does not itself guarantee persistence.
+4. JSON and XML are text-based serialization formats.
+5. Protobuf and Avro provide schema-based serialization options.
+6. Jackson is commonly used for JSON serialization in Java.
+7. AWS SDKs can map application objects to DynamoDB items.
+8. SQS messages commonly carry serialized payloads.
+9. Schema evolution is important when application structures change.
+10. Never blindly deserialize untrusted Java native serialized objects.
+
 ## 3.6 Use, manage, and maintain data stores
 
 ## 3.7 Manage data lifecycles
