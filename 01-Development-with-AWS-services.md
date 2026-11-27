@@ -2346,6 +2346,119 @@ AWS applications can use different formats depending on the use case.
 
 Example: API Gateway receiving JSON from a client.
 
+**6.2 XML (Extensible Markup Language)**
+
+- Text-based format.
+- Uses tags to represent information.
+- Supports structured and hierarchical data.
+- Common in legacy integrations and SOAP services.
+
+**6.3 CSV (Comma-Separated Values)**
+
+- Text-based tabular format.
+- Represents data using rows and columns.
+- Useful for importing, exporting and analytics.
+
+Example: exporting customer records for analysis.
+
+**6.4 Protocol Buffers (Protobuf)**
+
+- Binary serialization format developed by Google.
+- Compact and efficient.
+- Uses predefined schemas.
+- Useful for high-performance communication between services.
+
+**6.5 Apache Avro**
+
+- Binary-oriented data serialization system.
+- Uses schemas, commonly defined in JSON.
+- Useful in distributed data processing and event streaming.
+- Often associated with Apache Kafka ecosystems.
+
+### Format comparison
+
+| Format   | Representation       | Main characteristic        |
+| -------- | -------------------- | -------------------------- |
+| JSON     | Text                 | Human-readable             |
+| XML      | Text                 | Tag-based structure        |
+| CSV      | Text                 | Tabular data               |
+| Protobuf | Binary               | Compact and efficient      |
+| Avro     | Binary / JSON schema | Schema-based data exchange |
+
+**Exam tip:** JSON is readable and widely used in APIs. Protobuf and Avro are useful when compact serialization and schema-based communication are important.
+
+### 8. Serialization in AWS services
+
+Serialization is particularly important when applications interact with AWS services.
+
+Here are practical examples:
+
+**Amazon DynamoDB**
+
+DynamoDB stores structured items with attributes and data types.
+
+AWS SDK for Java supports mapping Java objects to DynamoDB items and reconstructing them.
+
+Example: saving a Customer object as a DynamoDB item.
+
+**Amazon S3**
+
+S3 stores objects such as files and documents.
+
+Your application can serialize an object into JSON and upload it as an S3 object.
+
+Example: storing customer information in a JSON file.
+
+**Amazon SQS**
+
+SQS transports messages between distributed application components.
+
+Applications commonly serialize messages into JSON before sending them.
+
+Example: sending an OrderCreated event to an SQS queue.
+
+**Amazon Kinesis Data Streams**
+
+Applications serialize records into bytes before sending them to a stream.
+
+Example: transmitting sensor readings or application events.
+
+### Important concepts for the AWS exam
+
+**Schema evolution**
+
+A schema defines the structure of serialized data.
+
+For example, the original Customer schema:
+
+```
+{
+  "id": 1,
+  "name": "Kleber"
+}
+```
+
+A new version adds an age attribute:
+
+```
+{
+  "id": 1,
+  "name": "Kleber",
+  "age": 37
+}
+```
+
+The challenge: older applications might not understand the new attribute.
+
+Schema evolution is the process of changing data structures while maintaining compatibility between different application versions.
+
+Common compatibility approaches:
+
+- Backward compatibility: newer consumers can read older data.
+- Forward compatibility: older consumers can read newer data, provided the format and compatibility rules support it.
+- Full compatibility: both directions are supported.
+
+This is particularly important with event-driven architectures and Kafka.
 
 ## 3.6 Use, manage, and maintain data stores
 
