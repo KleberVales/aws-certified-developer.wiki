@@ -2363,8 +2363,6 @@ Consider a Spring Boot application:
 
 Without persistence, data held only in RAM would disappear when the application terminates.
 
-[Relational Databases and SQL for data analytics · Specrom Analytics](https://images.openai.com/static-rsc-4/2ZXXY6w85KI9B829kGhFfu83LYaME_NpMD8GBA9UW7HtOjIcx0Bp6T8nvbPzPamjSJk1csh-2P5Z4Ojb986QI9_ySj2S1PaU-Ck_spSoOXcX3tYBWxzA0AF3EdXMlqi53Q_RrPYMwp7yfQd3_ULMm_XQo_54EpIWJ8ONuRw_vzI?purpose=inline)
-
 [specrom.com](https://www.specrom.com/blog/relational-databases-sql/?utm_source=chatgpt.com)
 
 **Important distinction:**
@@ -2388,16 +2386,12 @@ AWS applications can use different formats depending on the use case.
 
 Example: API Gateway receiving JSON from a client.
 
-[XML file icon for software development, data exchange, and web technologies with orange accents](https://images.openai.com/static-rsc-4/J21FpbSGX24BRMvgwddvK_U4DmJLNJMsPNidqhRcQNABUvEUcxu7UIPdc9CBQxA9T0tnB2h0MZNMDsg_ZvAgndCPDY-CZkWGXmB_kJI0Fcb7V-TDGb8RQDbB8_vBmNFS-upoIXGIvLIJifb-PpofBnu6mWsvqLmD6UfEUTOFeFqtpYnk6fCYpcs7N4npsGzd?purpose=inline)
-
 **6.2 XML (Extensible Markup Language)**
 
 - Text-based format.
 - Uses tags to represent information.
 - Supports structured and hierarchical data.
 - Common in legacy integrations and SOAP services.
-
-[CSV File Icon. Vector File Format. CSV File Extension Modern Flat Design](https://images.openai.com/static-rsc-4/SZ90e5dQAWQTrlPnvVheMbKvCPrj-5OCsApuDyTKsPkt6IsoWdosO7vb9Ev_3xVDdHuSWB2EXb1iPaOXTF8W8HjwDNYRFDjofKY4_DyVN11MsfNiSoyQoR4GrG4S7PWmr9HhYjAgvpwktZZmQE6DIZBfPN6ZfbWFfE2ahL2Nn51Ay6Wmp3SKkvu8psW8XK6W?purpose=inline)
 
 **6.3 CSV (Comma-Separated Values)**
 
@@ -2407,16 +2401,12 @@ Example: API Gateway receiving JSON from a client.
 
 Example: exporting customer records for analysis.
 
-[Protocol Buffer Basics: Go](https://images.openai.com/static-rsc-4/bImLQOyPDjCIU1VNItmAZeh9J7LuVM8XSe9bc0uLw72Vrjtg-51qFNPRp5XBjYgNfRgsE-pnm53M2ZlmNW35fx2mjYL5yETfJls1esFj3Gu_siWFSPSrlOAJbJdUXdxM3Yqv1uf1mfcgSIc852s0-EO_SaM3doLRGOwjzv1JKhM?purpose=inline)
-
 **6.4 Protocol Buffers (Protobuf)**
 
 - Binary serialization format developed by Google.
 - Compact and efficient.
 - Uses predefined schemas.
 - Useful for high-performance communication between services.
-
-[Apache Avro Logo PNG Vector (SVG) Free Download](https://images.openai.com/static-rsc-4/uzdIlWQGLqyCImrMkPaOmX3WbKQW_jluLRv9V2VngIbgJJTghawZyR2H3bV0Y1JucK8uoHtTVC0MGgBLIpz9dwrt51U5LUEh7DJ1ZD_d-HTHVX-JLx0iWHkmY1CiU7roCYl8PSraWjeKBP8ye0uYSbDSVJujaIMFFMgvsAmcwxI?purpose=inline)
 
 **6.5 Apache Avro**
 
@@ -2528,8 +2518,6 @@ Serialization is particularly important when applications interact with AWS serv
 
 Here are practical examples:
 
-[Microsoft Azure Blob Storage | Integrations | OneTrust](https://images.openai.com/static-rsc-4/uCxoznvyfW0s9gfHCxXjejVVc2uQujFIVJDBI6Ive0cuQtU3_3yOz1N7ZpM14ZqMlfa511xdkZ9EJiLnigW-i7BFRlTX68vZnA7AASzn6pogVT0vi7q3f4Eo67tQ4o93iP0kX80llOJyqIZgsl2oOVR7RTwk_sKSwhDb-1-8SoE?purpose=inline)
-
 **Amazon DynamoDB**
 
 DynamoDB stores structured items with attributes and data types.
@@ -2537,8 +2525,6 @@ DynamoDB stores structured items with attributes and data types.
 AWS SDK for Java supports mapping Java objects to DynamoDB items and reconstructing them.
 
 Example: saving a Customer object as a DynamoDB item.
-
-[S3 | mbedded.ninja](https://images.openai.com/static-rsc-4/HPWtjHquy2HLr0XIhRLkqdgj8aPKpYmql5uY2lGUSdCOc-iQo-xrH8bGB8KGjhmVczloIaBb-GO3jiv5iSZj2tLKUD7vF205W4W8OYRTZb6vbSwBHwIKmim-3-33OD0XgvQm3oLqOE4BrmX5lR76WTPdF5gvYjVwjUMNAGhgtxU?purpose=inline)
 
 **Amazon S3**
 
@@ -2548,8 +2534,6 @@ Your application can serialize an object into JSON and upload it as an S3 object
 
 Example: storing customer information in a JSON file.
 
-[Understanding AWS SQS — A Message Queue Service on cloud | by Ankush Chavan | LinuxWorld Informatics Pvt. Ltd. | Medium](https://images.openai.com/static-rsc-4/hSpLrgcWYl7RUHEmjwfB8wlE6sKYrla5DPdbNvCUURC9wjNcnqyLEw8nNKyMMy2Go_JAAQE4KKaggxNr-uIztuNnWSDN6QDU6Qr3FRSFA12CvGTwqmIX5QhoOt2n2o-0hazE4m_hWXGDOgsRXnb3-aMq1DxAZAfDu36DaV4H58k?purpose=inline)
-
 **Amazon SQS**
 
 SQS transports messages between distributed application components.
@@ -2557,8 +2541,6 @@ SQS transports messages between distributed application components.
 Applications commonly serialize messages into JSON before sending them.
 
 Example: sending an OrderCreated event to an SQS queue.
-
-[Cloud Icons | Amazon Kinesis](https://images.openai.com/static-rsc-4/395YRyb3yU8vjoh8nO7gD76k6OHXL5UBYC7tZOyXeJVcH1vAfL434gFlz7ruIRtrpbNV7_fYg0Pm_SERLUmravwb07JtrBs0eGeSMBp_5rfQsqcaYlx7Zds3Jn3z9lyJolehTVJ0pCLRtN3nW7nk-oxfZVfBVnYFS_MuNOupCWo?purpose=inline)
 
 **Amazon Kinesis Data Streams**
 
