@@ -2480,6 +2480,30 @@ The essence of the operation: Executing SQL commands.
 - Reading: Use SELECT to query, combining with WHERE, JOIN, and other clauses to filter and associate data.
 - Characteristics: Supports transactions (ACID), data is strongly structured (tables, rows, columns), operations are based on standard SQL statements, and the specific connection mode depends on the database engine (MySQL, PostgreSQL, etc.).
 
+#### ⚡ Amazon DynamoDB (NoSQL Key-Value/Document)
+
+The essence of the operation: Calling specific APIs, with emphasis on "item" operations.
+
+- Write: PutItem (write/replace an item), UpdateItem (update attributes), DeleteItem (delete); batch use of BatchWriteItem (up to 25 items).
+- Read: GetItem (find an item by primary key), Query (query by partition key), Scan (scan the entire table, poor performance); batch use of BatchGetItem (up to 100 items).
+- Characteristic: No fixed schema, operations must specify the primary key, supports conditional writes and transactions, but lacks complex SQL operations like JOIN.
+
+#### 📦 Amazon S3 (Object Storage)
+
+The essence of the operation: Managing Objects and Buckets.
+
+- Writing: PutObject (upload a file), CopyObject (copy), multipart upload for large files.
+- Reading: GetObject (download a file), ListObjects (list the contents of a Bucket).
+- Characteristic: Data is stored as complete file objects; it is not possible to modify only a part of the file (it is necessary to resend the entire file); reading and writing are generally performed via HTTP API; and there is no concept of "rows" or "columns".
+
+#### 🚀 Amazon ElastiCache (In-Memory Cache)
+
+The essence of the operation: Using cache commands like Redis/Valkey or Memcached.
+
+- Write: SET (set key-value), LPUSH (insert into list), HSET (set hash field), etc. (using Redis as an example).
+- Read: GET, LRANGE, HGET, etc.
+- Characteristic: Closest to the traditional "read and write" concept, but generally used to accelerate access to hot data, the data is in memory (with persistence option), focusing on extremely low latency and not on complex queries.
+
 ## 3.7 Manage data lifecycles
 
 ## 3.8 Data caching services
