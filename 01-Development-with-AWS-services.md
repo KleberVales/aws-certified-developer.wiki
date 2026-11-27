@@ -2472,6 +2472,8 @@ This is exam-style study material (it maps to AWS Certified Developer – Associ
 
 ### 1. USE: working with data stores from code
 
+To master read and write operations on different data stores from an application perspective (i.e., through code/SDK).
+
 #### 🗄️ Amazon RDS (Relational Database)
 
 The essence of the operation: Executing SQL commands.
