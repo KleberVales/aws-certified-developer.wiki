@@ -2508,11 +2508,24 @@ The essence of the operation: Using cache commands like Redis/Valkey or Memcache
 
 ### 3.6.2 MANAGE: capacity, scaling, security, and availability
 
-#### Capacity and Scalability Configuration
+#### 1. Capacity and Scalability Configuration
 
-#### Security Configuration
+- Capacity Mode Selection: For unpredictable or spiked workloads, choose On-Demand; for stable and predictable traffic, choose Provisioned and combine with Auto Scaling for automatic adjustment.
+- Capacity Unit Adjustment: Understand the relationship between RCU/WCU and item size (e.g., 1 RCU = 1 strongly consistent read of up to 4 KB; 1 WCU = 1 write of up to 1 KB per second), and configure initial capacity accordingly.
+- Index Management: Manage Global Secondary Indexes (GSI) and Local Secondary Indexes (LSI) to meet different access patterns, and understand their impact on capacity consumption.
 
-#### Availability and Durability Guarantee
+#### 2. Security Configuration
+
+As a developer, you need to know how to authorize your application to securely access data stores.
+
+- Access control: Use IAM roles instead of hardcoded access keys, granting minimum privileges so that the application (such as Lambda functions) can access specific resources like DynamoDB or S3.
+- Encryption: Configure encryption at rest (such as keys managed by KMS) and encryption in transit (TLS/SSL) to protect data.
+
+#### 3. Availability and Durability Guarantee
+
+- Backup and Recovery: Configure on-demand backups and point-in-time recovery (PITR) for DynamoDB, ensuring that data can be restored in case of malfunction or failure.
+- Multi-AZ Deployment: For RDS, understand that Multi-AZ is for high availability (automatic failover), while Read Replicas are for read scalability (asynchronous replication), and know when to use each.
+- Global Replication: Understand that DynamoDB Global Tables provide multi-region active-active replication to reduce latency and provide disaster recovery.
 
 ## 3.7 Manage data lifecycles
 
