@@ -2527,6 +2527,8 @@ As a developer, you need to know how to authorize your application to securely a
 - Multi-AZ Deployment: For RDS, understand that Multi-AZ is for high availability (automatic failover), while Read Replicas are for read scalability (asynchronous replication), and know when to use each.
 - Global Replication: Understand that DynamoDB Global Tables provide multi-region active-active replication to reduce latency and provide disaster recovery.
 
+### 3.6.3 MAINTAIN: backups, monitoring, and upkeep
+
 ## 3.7 Manage data lifecycles
 
 ## 3.8 Data caching services
