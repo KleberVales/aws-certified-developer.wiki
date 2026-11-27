@@ -2609,6 +2609,21 @@ A typical lifecycle contains five stages:
 
    Data is removed when it is no longer required.
 
+#### Practical example
+
+Imagine an e-commerce application that stores customer orders.
+
+| Data age               | Storage strategy          | Access frequency |
+| ---------------------- | ------------------------- | ---------------- |
+| 0–30 days              | Standard storage          | Frequent         |
+| 31–90 days             | Infrequent access storage | Occasional       |
+| 91–365 days            | Archive storage           | Rare             |
+| After retention period | Delete, if permitted      | None             |
+
+This is an illustrative policy, not a universal retention recommendation.
+
+The objective is to avoid paying for expensive storage when the data no longer requires frequent access.
+
 ## 3.8 Data caching services
 
 ## 3.9 Specialized data storage based on access patterns
