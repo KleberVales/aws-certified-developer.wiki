@@ -2553,6 +2553,62 @@ Developers need to ensure that the state of the data stores is observable.
 
 ## 3.7 Manage data lifecycles
 
+### 3.7.1 Learning objectives
+
+**Data lifecycle management** is the process of managing data from its creation until its deletion.
+
+In an application, not all data needs to remain in the same storage system or be retained forever.
+
+For example, an e-commerce application generates different types of data:
+
+- Customer information.
+- Orders and transactions.
+- Application logs.
+- Temporary sessions.
+- Product images.
+- Historical reports.
+
+Each type of data has different storage, retention, access and deletion requirements.
+
+By studying this topic, you should understand how to:
+
+1. Define data retention policies.
+2. Automatically transition data between storage classes.
+3. Archive infrequently accessed data.
+4. Expire and delete unnecessary data.
+5. Configure Amazon S3 Lifecycle policies.
+6. Understand DynamoDB Time to Live (TTL).
+7. Manage backups and retention periods.
+8. Apply lifecycle management to reduce storage costs.
+
+**Main idea:** Manage data lifecycles means deciding where data should be stored, how long it should be retained, when it should move to another storage tier and when it should be deleted.
+
+### 3.7.2 What is a data lifecycle?
+
+A data lifecycle represents the different stages through which data passes during its existence.
+
+A typical lifecycle contains five stages:
+
+1. **Data creation**
+
+   An application generates data, such as a customer registration or transaction.
+
+2. **Active storage**
+
+   Data is stored in a system optimized for frequent access.
+
+3. **Infrequent access**
+
+   Data is accessed less frequently but still needs to be available.
+
+4. **Archiving**
+
+   Older data is moved to lower-cost storage for long-term retention.
+
+5. **Expiration and deletion**
+
+   Data is removed when it is no longer required.
+
 ## 3.8 Data caching services
 
 ## 3.9 Specialized data storage based on access patterns
