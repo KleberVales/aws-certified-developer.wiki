@@ -2529,6 +2529,28 @@ As a developer, you need to know how to authorize your application to securely a
 
 ### 3.6.3 MAINTAIN: backups, monitoring, and upkeep
 
+#### 1. Backups and Recovery (the core part)
+
+This is the most concrete implementation of "maintenance". Developers need to configure and manage data store backup mechanisms through code or API.
+
+- AWS Backup: A fully managed backup service that can be natively integrated with DynamoDB, RDS, EBS, EFS, etc. Developers can use backup plans to schedule automatic backups, and it also supports cross-account and cross-region copying, cold storage tiers, and Vault Lock protection.
+- Point-in-Time Recovery (PITR): For DynamoDB, enabling PITR can maintain continuous backups of the last 35 days, allowing restoration to any point in time in case of malfunction.
+- RDS Automatic Backups: Developers need to understand the backup retention window and how to perform point-in-time recovery to a new instance.
+
+#### 2. Monitoring and Auditing
+
+Developers need to ensure that the state of the data stores is observable.
+
+- AWS Backup Audit Manager: Can audit whether backup policies are compliant and generate audit reports.
+- Logs and metrics: Combined with CloudWatch to monitor DynamoDB read and write performance, RDS connection latency, etc. (DVA-C02 best practices include using SDK logs for debugging and configuring CloudWatch alarms).
+- Change tracking: DynamoDB Streams can capture data changes for event-driven processing.
+
+#### Upkeep
+
+- Data lifecycle management: For example, using DynamoDB TTL to automatically delete expired items, or using S3 lifecycle policies to transition objects to cooler storage tiers or delete them.
+- Index cleanup: Periodically review whether Global Secondary Indexes (GSIs) are still needed; unused GSIs increase write costs.
+- Backup integrity verification: Ensuring that backups can actually be restored (AWS Backup supports backup integrity verification).
+
 ## 3.7 Manage data lifecycles
 
 ## 3.8 Data caching services
