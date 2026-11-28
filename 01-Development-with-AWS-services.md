@@ -2634,6 +2634,10 @@ The objective is to avoid paying for expensive storage when the data no longer r
 
 ## 3.8 Data caching services
 
+This topic covers how to use caching services in AWS to improve application performance, reduce database load, decrease response times, and handle frequent data requests efficiently.
+
+For the AWS Certified Developer – Associate (DVA-C02), focus especially on Amazon ElastiCache, Amazon DynamoDB Accelerator (DAX), caching strategies, cache invalidation, and consistency trade-offs.
+
 ### 1. What is caching?
 
 Caching is the practice of storing frequently accessed data in a fast storage layer so that an application can retrieve it without repeatedly accessing the original data source.
@@ -2851,6 +2855,167 @@ Disadvantages:
 | Read-through  | Cache loads data from source on miss | Usually separate write strategy                               |
 
 **Exam distinction:** Cache-aside is a common application-managed pattern. Write-through updates the cache as part of the write path. Write-behind delays persistence to the database.
+
+### **5. Cache invalidation and expiration**
+
+One of the biggest challenges with caching is ensuring that the application does not return outdated information.
+
+Imagine this scenario:
+
+1. A product costs R$ 250 in the database.
+2. The application caches the product.
+3. An administrator changes its price to R$ 300.
+4. The cache still contains R$ 250.
+5. Customers may receive the old price until the cache is updated or invalidated.
+
+There are several ways to handle this.
+
+#### **5.1 Time to Live (TTL)**
+
+TTL defines how long an entry can remain in the cache before it expires.
+
+Example:
+
+```
+Key: product:100
+Value: {"name": "Keyboard", "price": 250}
+TTL: 300 seconds
+```
+
+After five minutes, the cached entry expires. A subsequent request can retrieve the latest value from the database and populate the cache again.
+
+TTL is useful for:
+
+- Product catalogs.
+- Configuration data.
+- User profiles.
+- Frequently accessed reference data.
+
+#### **5.2 Explicit invalidation**
+
+When data changes, the application removes the corresponding cache entry.
+
+```
+public void updateProduct(Product product) {
+
+    repository.save(product);
+
+    cache.evict("product:" + product.getId());
+}
+```
+
+The next request causes a cache miss and loads the updated data from the database.
+
+#### **5.3 Event-based invalidation**
+
+A service publishes an event when data changes. Another component consumes the event and invalidates or refreshes the corresponding cache entry.
+
+For example:
+
+```
+Product Service
+      |
+      | ProductUpdated event
+      v
+   Amazon SNS
+      |
+      v
+Cache Invalidation Consumer
+      |
+      v
+Amazon ElastiCache
+```
+
+This approach can be useful in microservices architectures where multiple applications maintain cached copies of shared information.
+
+#### **5.4 Cache eviction policies**
+
+When a cache reaches its memory limit, it may need to remove existing entries.
+
+| Policy               | Meaning                                                                    |
+| -------------------- | -------------------------------------------------------------------------- |
+| LRU                  | Least Recently Used: removes entries that have not been accessed recently. |
+| LFU                  | Least Frequently Used: removes entries accessed less frequently.           |
+| FIFO                 | First In, First Out: removes the oldest inserted entries.                  |
+| TTL-based expiration | Removes entries whose expiration time has passed.                          |
+
+**Important distinction:**
+
+- Expiration determines when data becomes invalid according to its TTL.
+- Eviction determines which data is removed when memory is needed.
+- Invalidation removes data because the application knows it is no longer valid.
+
+#### **5.5 Common caching problems**
+
+| Problem           | Explanation                                                                             | Possible solution                                 |
+| ----------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Stale data        | Cache contains outdated information.                                                    | TTL, invalidation, write-through                  |
+| Cache stampede    | Many requests simultaneously retrieve the same missing or expired data.                 | Locking, request coalescing, TTL jitter           |
+| Cache penetration | Repeated requests for nonexistent records reach the database.                           | Cache negative results briefly, validate requests |
+| Cache avalanche   | Many entries expire around the same time, causing a large increase in database traffic. | Add randomized TTL, stagger expiration            |
+
+### **6. Other AWS caching services**
+
+ElastiCache and DAX are important, but AWS also provides caching at other layers of an application.
+
+**Amazon CloudFront**
+
+Caches content at edge locations closer to users.
+
+Typical use cases:
+
+- Images, CSS, JavaScript and videos.
+- Static website content.
+- Cacheable API responses.
+
+
+**Amazon API Gateway — API caching**
+
+Can cache API responses for a configured stage and method, reducing calls to backend services.
+
+Typical use cases:
+
+- Frequently requested API responses.
+- Read-heavy endpoints.
+- Reducing backend processing.
+
+
+**Amazon ElastiCache**
+
+Caches application data in memory.
+
+Typical use cases:
+
+- Database query results.
+- User sessions.
+- Shopping carts.
+- Frequently accessed business data.
+
+
+**Amazon DynamoDB Accelerator (DAX)**
+
+Caches DynamoDB items and query results.
+
+Typical use cases:
+
+- Read-heavy DynamoDB applications.
+- Repeated reads requiring microsecond-level latency.
+
+#### **Understand the difference**
+
+| Service           | What it caches                   | Cache location / purpose          |
+| ----------------- | -------------------------------- | --------------------------------- |
+| ElastiCache       | Application data                 | In-memory cache                   |
+| DAX               | DynamoDB items and query results | DynamoDB-specific in-memory cache |
+| CloudFront        | HTTP content and responses       | Global edge locations             |
+| API Gateway cache | API responses                    | API stage/method caching          |
+
+A useful way to remember this:
+
+- **ElastiCache:** Cache application data.
+- **DAX:** Accelerate DynamoDB reads.
+- **CloudFront:** Cache content closer to users.
+- **API Gateway:** Cache API responses.
 
 ## 3.9 Specialized data storage based on access patterns
 
