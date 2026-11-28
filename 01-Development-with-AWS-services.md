@@ -2634,5 +2634,41 @@ The objective is to avoid paying for expensive storage when the data no longer r
 
 ## 3.8 Data caching services
 
+### 1. What is caching?
+
+Caching is the practice of storing frequently accessed data in a fast storage layer so that an application can retrieve it without repeatedly accessing the original data source.
+
+A cache usually stores data in memory (RAM), which is much faster to access than persistent storage such as a relational database.
+
+**Without caching:**
+
+<img width="968" height="272" alt="Screenshot from 2026-11-28 10-04-14" src="https://github.com/user-attachments/assets/9c7bcbee-b8a4-4419-97cd-5b77d07c5545" />
+
+**With caching:**
+
+<img width="962" height="316" alt="Screenshot from 2026-11-28 10-05-28" src="https://github.com/user-attachments/assets/a52da4ed-a2f4-4109-9a64-167128cca8ff" />
+
+
+### **Cache hit vs. cache miss**
+
+| Term               | Meaning                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------ |
+| Cache hit          | Requested data is already in the cache.                                                                |
+| Cache miss         | Requested data is not in the cache, so the application must retrieve it from the original data source. |
+| Cache eviction     | Removing cached data to free memory or make room for other data.                                       |
+| Cache invalidation | Marking or removing cached data because it is no longer valid.                                         |
+| TTL (Time to Live) | Defines how long an item remains valid in the cache.                                                   |
+
+**Example:**
+
+Imagine an e-commerce application with a product catalog.
+
+- A customer requests product `ID=100`.
+- The application checks the cache.
+- If the product is cached, it returns the data immediately.
+- If it is not cached, the application queries the database, stores the result in the cache, and returns it.
+
+The next request for the same product can be served directly from the cache.
+
 ## 3.9 Specialized data storage based on access patterns
 
