@@ -2649,7 +2649,7 @@ A cache usually stores data in memory (RAM), which is much faster to access than
 <img width="962" height="316" alt="Screenshot from 2026-11-28 10-05-28" src="https://github.com/user-attachments/assets/a52da4ed-a2f4-4109-9a64-167128cca8ff" />
 
 
-### **Cache hit vs. cache miss**
+#### **Cache hit vs. cache miss**
 
 | Term               | Meaning                                                                                                |
 | ------------------ | ------------------------------------------------------------------------------------------------------ |
@@ -2669,6 +2669,188 @@ Imagine an e-commerce application with a product catalog.
 - If it is not cached, the application queries the database, stores the result in the cache, and returns it.
 
 The next request for the same product can be served directly from the cache.
+
+### **2. Amazon ElastiCache**
+
+Amazon ElastiCache allows applications to retrieve frequently accessed data from an in-memory data store instead of repeatedly querying databases.
+
+It supports two major engines:
+
+- **Redis OSS / Valkey:** Advanced data structures, persistence options, replication, and more sophisticated caching capabilities.
+- **Memcached:** Simple, distributed, in-memory key-value caching.
+
+AWS also offers ElastiCache Serverless, which simplifies capacity management.
+
+#### **2.1 Redis OSS / Valkey**
+
+<img width="818" height="480" alt="Screenshot from 2026-11-28 10-10-23" src="https://github.com/user-attachments/assets/0fadc92b-0095-402e-a0a0-38670dc0dbed" />
+
+#### **2.2 Memcached**
+
+<img width="729" height="490" alt="Screenshot from 2026-11-28 10-12-20" src="https://github.com/user-attachments/assets/3c5c0e66-8291-4337-9dae-5295dade1ede" />
+
+Memcached is a simple, distributed, in-memory key-value cache.
+
+It is designed primarily for straightforward caching scenarios.
+
+Characteristics:
+
+- Stores data as key-value pairs.
+- Supports multiple nodes.
+- Distributes data across cache nodes.
+- Supports expiration through TTL.
+- Does not provide Redis-style persistence or advanced data structures.
+- Commonly used to cache database query results.
+
+**Example:**
+
+```
+Key: customer:500
+
+Value:
+{
+  "id": 500,
+  "name": "John"
+}
+```
+
+### **3. Amazon DynamoDB Accelerator (DAX)**
+
+A fully managed, in-memory cache designed specifically for Amazon DynamoDB.
+
+DAX is designed to improve the read performance of DynamoDB tables.
+
+It sits between the application and DynamoDB, caching frequently accessed items and query results.
+
+<img width="957" height="410" alt="Screenshot from 2026-11-28 10-14-38" src="https://github.com/user-attachments/assets/c40056e8-48d5-41b0-b343-ec36984925c8" />
+
+#### **How DAX works**
+
+1. The application sends a read request to DAX.
+2. DAX checks whether the requested data is cached.
+3. On a cache hit, DAX returns the result without reading DynamoDB.
+4. On a cache miss, DAX retrieves the data from DynamoDB and caches it.
+5. Subsequent eligible reads can use the cached result.
+
+DAX supports two main cache types:
+
+| Cache       | Purpose                                           |
+| ----------- | ------------------------------------------------- |
+| Item cache  | Caches individual items retrieved by primary key. |
+| Query cache | Caches results from Query and Scan operations.    |
+
+#### **Important DAX characteristics**
+
+- Designed specifically for DynamoDB.
+- Provides microsecond read latency for cached data under suitable conditions.
+- Supports eventually consistent reads from its cache.
+- Strongly consistent reads are passed through to DynamoDB rather than served from the cache.
+- Writes are passed to DynamoDB, and DAX updates its item cache for write-through behavior.
+- Applications generally use a DAX client rather than the standard DynamoDB client.
+
+**When should you use DAX?**
+
+Use DAX when:
+
+- Your application uses DynamoDB.
+- It performs a large number of repeated read operations.
+- Low read latency is important.
+- Eventually consistent cached reads are acceptable.
+
+Do not confuse DAX with ElastiCache. DAX is specifically designed for DynamoDB, while ElastiCache provides a more general-purpose caching layer.
+
+### **4. Caching strategies**
+
+A caching strategy defines how the application reads and writes data between the cache and the primary database.
+
+Three important strategies are:
+
+#### **4.1 Cache-aside (Lazy Loading)**
+
+Very important
+
+The application checks the cache first. If the data is missing, it retrieves the data from the database and stores it in the cache.
+
+<img width="957" height="260" alt="Screenshot from 2026-11-28 10-18-31" src="https://github.com/user-attachments/assets/26a2d945-7dcf-4231-860a-b97375354780" />
+
+Example:
+
+```
+public Product getProduct(Long id) {
+
+    String key = "product:" + id;
+
+    Product cached = cache.get(key);
+
+    if (cached != null) {
+        return cached;
+    }
+
+    Product product = repository.findById(id)
+        .orElseThrow();
+
+    cache.put(key, product);
+
+    return product;
+}
+```
+
+Advantages:
+
+- Only requested data is loaded into the cache.
+- Simple to implement.
+- Cache failures can often be handled by falling back to the database.
+
+Disadvantages:
+
+- The first request is slower because it causes a cache miss.
+- Cached data can become stale.
+- Cache misses can overload the database if many requests happen simultaneously.
+
+#### **4.2 Write-through**
+
+When the application writes or updates data, the cache is updated as part of the write operation.
+
+<img width="956" height="199" alt="Screenshot from 2026-11-28 10-19-38" src="https://github.com/user-attachments/assets/435d2efc-dd31-4551-bb9d-7b74904e6e9c" />
+
+Advantages:
+
+- Helps keep cached data current after successful writes.
+- Reduces stale data caused by application updates.
+
+Disadvantages:
+
+- Writes can take longer.
+- Data that is rarely read may still be placed in the cache.
+- Updating two systems introduces failure-handling complexity.
+
+#### **4.3 Write-behind (Write-back)**
+
+The application writes data to the cache first. The cache or associated processing mechanism writes the data to the database asynchronously later.
+
+<img width="960" height="296" alt="Screenshot from 2026-11-28 10-20-22" src="https://github.com/user-attachments/assets/2abdcd06-673c-4adc-ac8c-a85033f7ee14" />
+
+Advantages:
+
+- Can reduce write latency.
+- Can combine or batch writes before persisting them.
+
+Disadvantages:
+
+- Data may be lost if the cache fails before persistence.
+- Requires reliable asynchronous processing.
+- The database may temporarily contain older data.
+
+#### **Strategy comparison**
+
+| Strategy      | Read behavior                        | Write behavior                                                |
+| ------------- | ------------------------------------ | ------------------------------------------------------------- |
+| Cache-aside   | Check cache; load on miss            | Application updates database and invalidates or updates cache |
+| Write-through | Read from cache when available       | Update database and cache together                            |
+| Write-behind  | Read from cache                      | Write cache first; persist asynchronously                     |
+| Read-through  | Cache loads data from source on miss | Usually separate write strategy                               |
+
+**Exam distinction:** Cache-aside is a common application-managed pattern. Write-through updates the cache as part of the write path. Write-behind delays persistence to the database.
 
 ## 3.9 Specialized data storage based on access patterns
 
