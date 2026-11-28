@@ -3019,3 +3019,67 @@ A useful way to remember this:
 
 ## 3.9 Specialized data storage based on access patterns
 
+### What are specialized data stores?
+
+Purpose-built databases refer to databases designed specifically for a particular type of data model or access pattern, not universal relational databases. The core philosophy of AWS is "choosing the right tool for the right job": instead of forcing all data into a relational database, choose the most suitable storage engine based on the data form (document, graph, time series, etc.) and access patterns (read-intensive, complex relationship queries, etc.).
+
+**📊 Main Types and Corresponding Services**
+
+AWS offers more than 15 database engines, of which the following are typical specialized stores (in contrast to relational databases like RDS/Aurora):
+
+- Graph database (Amazon Neptune): specialized in handling highly connected datasets, querying millions of relationships with millisecond latency. Typical scenarios include fraud detection, social networks, and recommendation systems.
+
+- Time series database (Amazon Timestream): optimized for timestamped data (such as IoT device telemetry, DevOps metrics), providing extremely fast collection and analysis.
+
+- Wide column database (Amazon Keyspaces): compatible with Apache Cassandra, suitable for large-scale industrial applications (such as equipment maintenance, fleet management), where column names and formats may vary between rows.
+
+- Grid database (Amazon QLDB): provides immutable and cryptographically verifiable transaction records, used for systems of record, supply chains, or banking transactions.
+
+- Document database (Amazon DocumentDB): MongoDB compatible, used to store JSON-like semi-structured data, suitable for content management, catalogs, and user profiles.
+
+- In-memory database (Amazon ElastiCache / MemoryDB): Stores data directly in memory, providing microsecond latency, used for caching, session management, and game rankings.
+
+### Access patterns
+
+"Use specialized data stores based on access patterns": first you describe how the application accesses the data; then you choose the storage whose model was designed for that type of access. The same dataset can have different access patterns — and the solution can combine more than one store (e.g., DynamoDB as the source of truth + OpenSearch for searching + ElastiCache for hot reads).
+
+An access pattern describes how an application will read and write data: what operations it performs, how often, which "key" it searches by, what volume it returns, and the expected latency. It is the central criterion for choosing the data store and modeling the keys/indexes.
+
+In other words, the access pattern answers questions such as:
+
+- What am I looking for? One item by ID? Multiple items from the same "group"? Free text? A time range?
+- How do I search? By exact key, by range, by word match, by relationships between entities?
+- How often and in what volume? Many small reads? A few huge reads? High-concurrency writes? Data that is only read once?
+- What are the consistency and latency requirements? Do you need the most recent data? Can you accept occasional consistency? Do you need milliseconds?
+- How does the data grow and age? Does it increase continuously? Does it need to expire? Does it need to be archived?
+
+**The central point of Skill 1.3.9 is: choosing specialized data storage based on the application's "access pattern," not the "data format."** Amazon OpenSearch Service is the typical representative of this skill in the exam—it's suitable for **full-text search, log analysis, and complex queries with relevance sorting**, not for generic transactional storage or simple key-value operations. The essence of the exam is to assess whether you can distinguish: when to use OpenSearch, when to use DynamoDB, and when to use RDS.
+
+### 🎯 What OpenSearch Solves
+
+OpenSearch is a fully managed service that inherits the capabilities of Elasticsearch, with key capabilities including:
+
+- **Full-text search**: supports keyword matching, relevance scoring, and fuzzy search, suitable for scenarios such as product catalogs, articles, and documents where it is necessary to "find the most relevant content".
+- **Log analytics and observability**: ingests large volumes of logs in near real-time through Kinesis Data Firehose for searching and visualization, making it a common solution for application monitoring and security analysis.
+- **Complex querying and aggregation**: supports multi-field filtering, aggregations, and statistical analysis, which DynamoDB and RDS cannot match in flexibility.
+- **Real-time dashboards**: OpenSearch Dashboards (equivalent to Kibana) provides visualization and alerts.
+
+### ⚖️ Decision Comparison: OpenSearch vs. Other Storage Solutions
+
+The following table helps you quickly make the distinction during the exam:
+
+| Access Pattern | Recommended Storage | Reason |
+|---|---|---|
+| Full-text search, relevance matching, multi-field filtering, log analysis | **OpenSearch** | Designed specifically for search and analysis scenarios, supports relevance sorting and complex aggregations |
+| Simple key search, high-scale write, single millisecond latency | **DynamoDB** | Key-value/document, suitable for highly concurrent PutItem/GetItem operations |
+| Relational JOIN, multi-row transactions, ad hoc filtering | **RDS/Aurora** | SQL model, supports complex cross-table operations and transactions |
+| Frequent read caching, low latency | **ElastiCache/DAX** | In-memory caching, not the source of truth for the data |
+
+**Exam Conclusion**: If the question scenario describes "keyword search in large volumes of text," "need for ranking by relevance," or "real-time analysis of logs and dashboards," the answer is usually OpenSearch. If it describes "simple search by ID" or "high-concurrency writing," choose DynamoDB.
+
+### 🔗 Common Architectural Pattern: DynamoDB + OpenSearch
+
+In exams and practice, a common combination is to **use DynamoDB as the primary database and OpenSearch as the search layer**. DynamoDB supports fixed access patterns and high-performance writes, while OpenSearch supports flexible queries and full-text search. DynamoDB data is synchronized in real-time to OpenSearch via zero-ETL or Streams + Lambda for indexing, allowing the application to take advantage of both services.
+
+**Exam Pitfall**: OpenSearch is **not suitable as a primary database** for transactional storage. Official AWS best practices clearly state that the OpenSearch Service should be used to query data, not as the application's primary database. In the exam, if a question describes "need for strong transactions" or "source of truth for writes," do not choose OpenSearch.
+
