@@ -28,3 +28,272 @@
 ## 3.5 Application-level data cleansing and masking
 ## 3.6 Data access patterns for multi-tenant applications
 
+---
+
+.\
+.\
+.\
+.\
+.
+
+---
+
+# 1. Implement authentication and/or authorization for AWS applications and services
+
+## 1.1 Use an identity provider to implement federated access
+
+### **1. What is Federated Access?**
+
+**Federated access (acesso federado)** is a mechanism that allows users to authenticate through an external Identity Provider (IdP) and access AWS resources without having to create and manage a separate IAM user for each person.
+
+In other words, AWS trusts another identity system to authenticate users.
+
+For example:
+
+Imagine a company that already uses Microsoft Entra ID (formerly Azure Active Directory) to manage employee accounts.
+
+Instead of creating an IAM user for every employee, AWS can trust Microsoft Entra ID to authenticate them.
+
+The process works like this:
+
+1. The employee logs in using their corporate credentials.
+2. The Identity Provider authenticates the employee.
+3. The Identity Provider provides an identity assertion or token.
+4. AWS validates the identity through the configured federation mechanism.
+5. AWS grants temporary credentials associated with an IAM role.
+6. The employee accesses only the AWS resources permitted by that role.
+
+<img width="966" height="544" alt="Screenshot from 2026-11-29 17-59-11" src="https://github.com/user-attachments/assets/3731653c-dc51-408c-bc13-19b365abd53d" />
+
+**The main idea:** Authentication is delegated to an Identity Provider, while AWS IAM controls what the authenticated identity can access.
+
+#### **1.1 Authentication vs. Authorization**
+
+These two concepts are fundamental to understanding federated access.
+
+| Concept        | Meaning              | Example                                         |
+| -------------- | -------------------- | ----------------------------------------------- |
+| Authentication | Who are you?         | Verify employee identity using corporate login. |
+| Authorization  | What can you access? | Allow access to S3 but deny access to EC2.      |
+
+An IdP primarily handles authentication. AWS IAM policies and roles determine permissions in AWS.
+
+### **2. Identity Provider (IdP)**
+
+An **Identity Provider (IdP)** is a system responsible for managing identities and authenticating users.
+
+It verifies credentials and provides proof of identity to another system.
+
+Examples of Identity Providers:
+
+<img width="982" height="422" alt="Screenshot from 2026-11-29 18-00-50" src="https://github.com/user-attachments/assets/0bc92049-8eea-496f-8498-5e8c43282ce7" />
+
+#### **2.1 Important federation protocols**
+
+AWS uses two important protocols to establish trust with external identity providers.
+
+| Protocol | Full name                          | Main purpose                                    |
+| -------- | ---------------------------------- | ----------------------------------------------- |
+| SAML 2.0 | Security Assertion Markup Language | Enterprise authentication and SSO.              |
+| OIDC     | OpenID Connect                     | Authentication for web and mobile applications. |
+
+**SAML 2.0**
+
+- Commonly used in corporate environments.
+- Allows employees to authenticate using an existing corporate identity.
+- Exchanges authentication information through SAML assertions, usually XML documents.
+- Often used with Microsoft Entra ID and other enterprise identity systems.
+
+**OIDC (OpenID Connect)**
+
+- Built on top of OAuth 2.0.
+- Uses JSON Web Tokens (JWTs) for identity information.
+- Commonly used in modern applications, mobile apps and web applications.
+- Supports authentication through providers such as Google and other OIDC-compatible systems.
+
+**Important distinction**
+
+- OAuth 2.0: primarily an authorization framework (delegated access).
+- OIDC: an authentication layer built on OAuth 2.0.
+- SAML 2.0: an XML-based standard for exchanging authentication and authorization-related information.
+
+For the AWS exam, remember that both SAML and OIDC can be used for federated access.
+
+### **3. AWS services used for federated access**
+
+There are three important AWS solutions to understand.
+
+#### **3.1 IAM Identity Center**
+
+<img width="589" height="97" alt="Screenshot from 2026-11-29 18-03-14" src="https://github.com/user-attachments/assets/f7c7240b-2437-46be-a997-80c50037b956" />
+
+IAM Identity Center provides centralized access management for employees and other workforce users.
+
+It is especially useful when an organization manages multiple AWS accounts.
+
+Example:
+
+A company has three AWS accounts:
+
+- Development
+- Testing
+- Production
+
+Instead of creating separate IAM users in each account, the company uses IAM Identity Center.
+
+Employees authenticate using their corporate IdP and receive access according to their assigned permissions.
+
+**Main characteristics:**
+
+- Centralized user access.
+- Single Sign-On (SSO).
+- Integration with external SAML identity providers.
+- Access management across multiple AWS accounts.
+- Permission sets to define access levels.
+
+Example:
+
+| Employee  | AWS account | Permission    |
+| --------- | ----------- | ------------- |
+| Developer | Development | Administrator |
+| Developer | Production  | ReadOnly      |
+| Tester    | Testing     | PowerUser     |
+
+**When to use it:** When you need to manage human access across multiple AWS accounts.
+
+#### **3.2 Amazon Cognito**
+
+<img width="589" height="97" alt="Screenshot from 2026-11-29 18-04-11" src="https://github.com/user-attachments/assets/2ae8097a-3804-461e-afed-7b73d0087e07" />
+
+Amazon Cognito is designed to manage authentication for users of web and mobile applications.
+
+For example, imagine you are developing an e-commerce application.
+
+Users need to:
+
+- Register accounts.
+- Log in with email and password.
+- Authenticate using Google.
+- Recover passwords.
+- Access protected application resources.
+
+Amazon Cognito provides these authentication capabilities.
+
+Cognito has two important components:
+
+**A. User Pools**
+
+Authentication
+
+A User Pool is a user directory that handles registration, login and authentication.
+
+It can authenticate users using:
+
+- Username and password.
+- Email or SMS OTP.
+- Passkeys.
+- Google, Apple and other external identity providers.
+- SAML and OIDC providers.
+
+It issues JWT tokens after successful authentication.
+
+**B. Identity Pools**
+
+AWS credentials and authorization
+
+Identity Pools provide temporary AWS credentials to authenticated users (and optionally guest users).
+
+These credentials are associated with IAM roles, which define the AWS resources the user can access.
+
+Examples:
+
+- Upload files to Amazon S3.
+- Access specific DynamoDB resources.
+- Call API Gateway endpoints using IAM authentication.
+
+### **3.3 User Pools vs. Identity Pools**
+
+This is one of the most important distinctions for the AWS certification.
+
+| Feature                            | User Pool                            | Identity Pool                                    |
+| ---------------------------------- | ------------------------------------ | ------------------------------------------------ |
+| Main purpose                       | Authenticate users                   | Provide AWS credentials                          |
+| User registration                  | Yes                                  | No                                               |
+| User login                         | Yes                                  | No, relies on an identity provider               |
+| Issues JWT tokens                  | Yes                                  | No, exchanges identity proof for AWS credentials |
+| Provides temporary AWS credentials | No                                   | Yes                                              |
+| Uses IAM roles                     | Not for issuing user AWS credentials | Yes                                              |
+
+### **4. AWS IAM federation with external identity providers**
+
+You can also configure federation directly between AWS IAM and an external IdP.
+
+For this, AWS supports:
+
+- SAML 2.0 federation.
+- OIDC federation.
+
+The process involves creating an IAM Identity Provider and an IAM Role.
+
+An IAM Role contains two important policies:
+
+| Policy             | Purpose                           |
+| ------------------ | --------------------------------- |
+| Trust policy       | Defines who can assume the role.  |
+| Permissions policy | Defines what the role can access. |
+
+Example:
+
+A company wants developers authenticated through an OIDC provider to access an S3 bucket.
+
+The configuration involves:
+
+1. Registering the OIDC provider in IAM.
+2. Creating an IAM role.
+3. Configuring its trust policy to trust that provider.
+4. Attaching an S3 permissions policy.
+5. Allowing the authenticated identity to assume the role.
+
+The role provides temporary credentials instead of requiring permanent AWS access keys.
+
+#### **4.1 AWS Security Token Service (STS)**
+
+**AWS Security Token Service (STS)**
+
+STS is responsible for issuing temporary security credentials.
+
+These credentials typically contain:
+
+- Access key ID.
+- Secret access key.
+- Session token.
+- Expiration time.
+
+Two important STS operations for federation:
+
+| Operation                   | Used with                      |
+| --------------------------- | ------------------------------ |
+| `AssumeRoleWithSAML`        | SAML 2.0                       |
+| `AssumeRoleWithWebIdentity` | OIDC / web identity federation |
+
+Both allow an external identity to obtain temporary AWS credentials by assuming an IAM role.
+
+**Exam tip:** If the question mentions an external OIDC provider and temporary AWS credentials, remember `AssumeRoleWithWebIdentity`.
+
+If it mentions SAML federation, remember `AssumeRoleWithSAML`.
+
+
+## 1.2 Protect applications using bearer tokens
+
+## 1.3 Configure programmatic access to AWS
+
+## 1.4 Make authenticated calls to AWS services
+
+## 1.5 Assume an IAM profile
+
+## 1.6 Define permissions for IAM principal entities
+
+## 1.7 Implement application-level authorization for granular access control
+
+## 1.8 Managing authentication between services in microservices architectures
+
