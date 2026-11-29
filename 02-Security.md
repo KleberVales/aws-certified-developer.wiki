@@ -211,8 +211,65 @@ Examples:
 - Access specific DynamoDB resources.
 - Call API Gateway endpoints using IAM authentication.
 
+### **4. AWS IAM federation with external identity providers**
 
+You can also configure federation directly between AWS IAM and an external IdP.
 
+For this, AWS supports:
+
+- SAML 2.0 federation.
+- OIDC federation.
+
+The process involves creating an IAM Identity Provider and an IAM Role.
+
+An IAM Role contains two important policies:
+
+| Policy             | Purpose                           |
+| ------------------ | --------------------------------- |
+| Trust policy       | Defines who can assume the role.  |
+| Permissions policy | Defines what the role can access. |
+
+Example:
+
+A company wants developers authenticated through an OIDC provider to access an S3 bucket.
+
+The configuration involves:
+
+1. Registering the OIDC provider in IAM.
+2. Creating an IAM role.
+3. Configuring its trust policy to trust that provider.
+4. Attaching an S3 permissions policy.
+5. Allowing the authenticated identity to assume the role.
+
+The role provides temporary credentials instead of requiring permanent AWS access keys.
+
+#### **4.1 AWS Security Token Service (STS)**
+
+<img width="589" height="97" alt="Screenshot from 2026-11-29 18-12-54" src="https://github.com/user-attachments/assets/9ade683d-02ae-4f67-b4a5-c31c9346b4c0" />
+
+**AWS Security Token Service (STS)**
+
+STS is responsible for issuing temporary security credentials.
+
+These credentials typically contain:
+
+- Access key ID.
+- Secret access key.
+- Session token.
+- Expiration time.
+
+Two important STS operations for federation:
+
+| Operation                   | Used with                      |
+| --------------------------- | ------------------------------ |
+| `AssumeRoleWithSAML`        | SAML 2.0                       |
+| `AssumeRoleWithWebIdentity` | OIDC / web identity federation |
+
+Both allow an external identity to obtain temporary AWS credentials by assuming an IAM role.
+
+**Exam tip:** If the question mentions an external OIDC provider and temporary AWS credentials, remember `AssumeRoleWithWebIdentity`.
+
+If it mentions SAML federation, remember `AssumeRoleWithSAML`.
 
 ## 1.2 Protect applications using bearer tokens
 
