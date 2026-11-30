@@ -968,6 +968,62 @@ If authentication and authorization succeed, S3 processes the request.
 
 ## 1.5 Assume an IAM profile
 
+### **1.5.1 Overview**
+
+In AWS, applications and users can obtain temporary permissions by assuming an **IAM role**. This is commonly done through the AWS Security Token Service (AWS STS).
+
+The term *IAM profile* can be confusing:
+
+- **IAM role:** An identity with permissions that can be assumed by an authorized user, application, or AWS service.
+- **Instance profile:** A container for an IAM role that allows an EC2 instance to use that role.
+- **AssumeRole:** The AWS STS operation used to obtain temporary security credentials for an IAM role.
+
+For this skill, focus primarily on **assuming IAM roles using AWS STS**, and understand how instance profiles provide roles to EC2 applications.
+
+**The central idea**
+
+<img width="951" height="163" alt="Screenshot from 2026-11-30 08-33-28" src="https://github.com/user-attachments/assets/b3269dff-7e65-4d0d-a7cb-2296e25f2487" />
+
+### **1.5.2 What is an IAM role?**
+
+An IAM role is an AWS identity that defines a set of permissions but does not have permanent credentials such as an IAM user's access keys.
+
+A role has two important policy components:
+
+1. **Trust policy:** Defines who or what is allowed to assume the role.
+2. **Permissions policy:** Defines what the role can do after it has been assumed.
+
+For example, suppose a Java application needs to upload files to an S3 bucket.
+
+The application can assume a role named `S3UploadRole`, which grants permission to upload objects to a specific bucket.
+
+### **1.5.3 How AssumeRole works**
+
+The process has two authorization checks:
+
+- The calling identity must be allowed to call `sts:AssumeRole` for the target role, when that permission is required by the trust relationship.
+- The target role's trust policy must trust the calling identity.
+
+For cross-account access, both sides must be configured correctly.
+
+<img width="971" height="607" alt="Screenshot from 2026-11-30 08-34-25" src="https://github.com/user-attachments/assets/7fe5101b-d3f8-4315-a261-70bbfed88564" />
+
+The temporary credentials expire automatically. The application must obtain new credentials to continue accessing AWS after expiration.
+
+### 1.5.3 Assuming a role using the AWS CLI
+
+### 1.5.4 Instance profiles: connecting an IAM role to EC2
+
+### 1.5.5 Role chaining
+
+Role chaining occurs when an identity that has already assumed one role assumes another role.
+
+Example:
+
+<img width="945" height="344" alt="Screenshot from 2026-11-30 08-37-15" src="https://github.com/user-attachments/assets/3cd4c94c-8d40-418f-8a06-5e99104e0a7e" />
+
+This can be useful when an application or user needs to move through multiple permission boundaries.
+
 ## 1.6 Define permissions for IAM principal entities
 
 ## 1.7 Implement application-level authorization for granular access control
