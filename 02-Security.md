@@ -336,6 +336,41 @@ The user grants permission, and Google issues an access token.
 
 The application then uses that token to access the authorized resources.
 
+<img width="949" height="542" alt="Screenshot from 2026-11-30 07-27-47" src="https://github.com/user-attachments/assets/db7f7c9b-6d3a-454a-a6b3-553302fa39ad" />
+
+#### **Main OAuth 2.0 components**
+
+| Component            | Responsibility                                    |
+| -------------------- | ------------------------------------------------- |
+| Resource Owner       | The user who owns the protected resources.        |
+| Client               | The application requesting access.                |
+| Authorization Server | Authenticates users and issues tokens.            |
+| Resource Server      | Hosts protected APIs and validates access tokens. |
+
+Example using Amazon Cognito:
+
+| OAuth component      | AWS example                    |
+| -------------------- | ------------------------------ |
+| Resource Owner       | Customer                       |
+| Client               | Web or mobile application      |
+| Authorization Server | Amazon Cognito User Pool       |
+| Resource Server      | API Gateway or Spring Boot API |
+
+#### **OAuth 2.0 vs. OpenID Connect**
+
+These concepts are related but have different purposes.
+
+| OAuth 2.0                        | OpenID Connect            |
+| -------------------------------- | ------------------------- |
+| Authorization framework          | Authentication protocol   |
+| Grants access to resources       | Establishes user identity |
+| Issues access tokens             | Adds ID tokens            |
+| Uses scopes for delegated access | Uses identity claims      |
+
+For AWS applications, Amazon Cognito supports both OAuth 2.0 and OpenID Connect.
+
+**Exam tip:** OAuth 2.0 is primarily about authorization, while OIDC adds an authentication layer.
+
 ## 1.3 Configure programmatic access to AWS
 
 ## 1.4 Make authenticated calls to AWS services
