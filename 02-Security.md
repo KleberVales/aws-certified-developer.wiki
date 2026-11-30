@@ -562,6 +562,85 @@ The fundamental idea:
 
 <img width="954" height="501" alt="Screenshot from 2026-11-30 07-50-56" src="https://github.com/user-attachments/assets/7fd4992e-f9d2-4e65-b430-b561ac7e7010" />
 
+### **1.3.2 Authentication for Programmatic Access**
+
+To interact with AWS programmatically, you need credentials that establish your identity.
+
+There are two major categories of AWS credentials.
+
+#### **Long-term credentials**
+
+Long-term credentials are credentials that remain valid until they are rotated, deactivated, or deleted.
+
+The most common example is an IAM user's access key.
+
+An access key consists of:
+
+| Component         | Purpose                                  |
+| ----------------- | ---------------------------------------- |
+| Access Key ID     | Identifies the access key.               |
+| Secret Access Key | Used to cryptographically sign requests. |
+
+Example:
+
+```
+AWS_ACCESS_KEY_ID=AKIAEXAMPLE123456789
+AWS_SECRET_ACCESS_KEY=exampleSecretAccessKey
+```
+
+These credentials can be used by:
+
+- AWS CLI.
+- AWS SDKs.
+- Applications.
+- Automation scripts.
+
+**Important:** An access key is not a username and password for the AWS Console. It is a credential pair used for programmatic authentication.
+
+Long-term access keys should be avoided whenever temporary credentials are available.
+
+#### **Temporary credentials**
+
+Temporary credentials are issued for a limited period and automatically expire.
+
+They generally consist of three components:
+
+| Component         | Purpose                                    |
+| ----------------- | ------------------------------------------ |
+| Access Key ID     | Identifies the temporary credential.       |
+| Secret Access Key | Used to sign requests.                     |
+| Session Token     | Identifies the temporary security session. |
+
+Example:
+
+```
+AWS_ACCESS_KEY_ID=ASIAEXAMPLE123456789
+AWS_SECRET_ACCESS_KEY=temporarySecretKey
+AWS_SESSION_TOKEN=temporarySessionToken
+```
+
+Temporary credentials are commonly obtained through AWS Security Token Service (STS).
+
+Examples of use:
+
+- Assuming an IAM role.
+- Federated access.
+- Cross-account access.
+- Applications running on EC2.
+- Lambda execution roles.
+
+**Long-term vs. temporary credentials**
+
+| Feature             | Long-term               | Temporary             |
+| ------------------- | ----------------------- | --------------------- |
+| Expiration          | No automatic expiration | Automatic expiration  |
+| Rotation            | Must be managed         | Automatically expires |
+| Session token       | No                      | Yes                   |
+| Typical source      | IAM user access key     | AWS STS               |
+| Security preference | Avoid when possible     | Prefer                |
+
+**Exam tip:** If a question asks for the most secure way to provide AWS access to an application running on an AWS service, think about IAM roles and temporary credentials rather than hardcoded IAM user access keys.
+
 
 ## 1.4 Make authenticated calls to AWS services
 
