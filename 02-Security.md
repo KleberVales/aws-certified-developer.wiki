@@ -1026,6 +1026,50 @@ This can be useful when an application or user needs to move through multiple pe
 
 ## 1.6 Define permissions for IAM principal entities
 
+### 1.6.1 Overview
+
+In AWS, IAM permissions determine which actions an identity can perform on AWS resources.
+
+An IAM principal is an entity that can make requests to AWS. Examples include:
+
+- IAM users
+- IAM roles
+- Federated users
+- AWS services acting through service roles
+- Root user
+
+### 1.6.2 What is an IAM principal?
+
+A principal is an identity that can make a request to AWS.
+
+For example, imagine a Java application running on an EC2 instance that needs to upload files to Amazon S3.
+
+The application uses an IAM role associated with the EC2 instance.
+
+<img width="949" height="495" alt="Screenshot from 2026-11-30 09-09-32" src="https://github.com/user-attachments/assets/45acc6fa-5009-44d1-9085-53e31928350c" />
+
+The IAM role is the principal making the request. Its policies determine whether the application can upload objects to S3.
+
+Important distinction:
+- Authentication identifies the principal.
+- Authorization determines whether that principal can perform the requested action.
+
+### 1.6.3 IAM policy structure
+
+### 1.6.4 Types of IAM policies
+
+### 1.6.5 IAM policy evaluation logic
+
+### 1.6.6 Permissions boundaries
+
+### 1.6.7 Service Control Policies
+
+### 1.6.8 Attribute-Based Access Control (ABAC)
+
+### 1.6.9 Least privilege principle
+
+### 1.6.10 Cross-account permissions
+
 ## 1.7 Implement application-level authorization for granular access control
 
 ## 1.8 Managing authentication between services in microservices architectures
