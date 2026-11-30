@@ -641,6 +641,199 @@ Examples of use:
 
 **Exam tip:** If a question asks for the most secure way to provide AWS access to an application running on an AWS service, think about IAM roles and temporary credentials rather than hardcoded IAM user access keys.
 
+### **1.3.3 AWS CLI — Configuring Programmatic Access**
+
+The **AWS Command Line Interface (AWS CLI)** is a tool that allows you to interact with AWS services through terminal commands.
+
+It is commonly used for:
+
+- Managing AWS resources.
+- Automating infrastructure operations.
+- Testing AWS permissions.
+- Configuring credentials.
+- Executing deployment scripts.
+
+#### **Configure credentials using AWS CLI**
+
+The traditional configuration command is:
+
+```
+aws configure
+```
+
+It prompts for four values:
+
+```
+AWS Access Key ID:
+AWS Secret Access Key:
+Default region name:
+Default output format:
+```
+
+Example:
+
+```
+AWS Access Key ID: AKIAEXAMPLE123456789
+AWS Secret Access Key: exampleSecretAccessKey
+Default region name: us-east-1
+Default output format: json
+```
+
+This creates or updates two configuration files:
+
+**AWS configuration directory**
+
+```
+~/.aws/
+├── credentials
+└── config
+```
+
+**credentials**
+
+Stores credentials:
+
+```
+[default]
+aws_access_key_id = AKIAEXAMPLE
+aws_secret_access_key = exampleSecret
+```
+
+**config**
+
+Stores general configuration:
+
+```
+[default]
+region = us-east-1
+output = json
+```
+
+Important differences:
+
+- `credentials`: authentication credentials.
+- `config`: general configuration, such as region, output format and role settings.
+
+These files can be shared by AWS CLI and AWS SDKs.
+
+#### **Configure multiple profiles**
+
+You can configure multiple AWS accounts or identities using named profiles.
+
+For example:
+
+```
+# ~/.aws/credentials
+
+[default]
+aws_access_key_id = DEFAULT_ACCESS_KEY
+aws_secret_access_key = DEFAULT_SECRET_KEY
+
+[development]
+aws_access_key_id = DEV_ACCESS_KEY
+aws_secret_access_key = DEV_SECRET_KEY
+
+[production]
+aws_access_key_id = PROD_ACCESS_KEY
+aws_secret_access_key = PROD_SECRET_KEY
+```
+
+The configuration file:
+
+```
+# ~/.aws/config
+
+[default]
+region = us-east-1
+
+[profile development]
+region = us-east-1
+
+[profile production]
+region = sa-east-1
+```
+
+To use a specific profile:
+
+```
+aws s3 ls --profile development
+```
+
+Or:
+
+```
+aws s3 ls --profile production
+```
+
+You can also define the profile through an environment variable:
+
+```
+export AWS_PROFILE=development
+```
+
+Now AWS CLI and supported SDK configuration will use that profile when applicable.
+
+#### **Verify your credentials**
+
+Use:
+
+```
+aws sts get-caller-identity
+```
+
+Example response:
+
+```
+{
+  "UserId": "AIDAXXXXXXXXXXXXXXXX",
+  "Account": "123456789012",
+  "Arn": "arn:aws:iam::123456789012:user/developer"
+}
+```
+
+This command identifies the AWS principal associated with the current credentials.
+
+It is especially useful when troubleshooting authentication problems.
+
+**Exam tip:** `aws sts get-caller-identity` helps identify which AWS identity is being used. It does not require an explicit permission grant for this operation.
+
+#### **IAM Identity Center — Recommended for human developers**
+
+Instead of manually creating IAM access keys, developers can authenticate through AWS IAM Identity Center.
+
+For example:
+
+```
+aws configure sso
+```
+
+You configure:
+
+- SSO session.
+- Start URL or issuer information.
+- AWS Region.
+- AWS account.
+- Permission set.
+- CLI profile name.
+
+Then authenticate:
+
+```
+aws sso login --profile development
+```
+
+And execute commands:
+
+```
+aws s3 ls --profile development
+```
+
+The CLI obtains temporary credentials through the configured SSO session.
+
+Recommended
+
+For human developers accessing AWS accounts, prefer IAM Identity Center and temporary credentials over permanent IAM user access keys.
+
 
 ## 1.4 Make authenticated calls to AWS services
 
