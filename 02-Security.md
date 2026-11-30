@@ -1072,5 +1072,56 @@ Important distinction:
 
 ## 1.7 Implement application-level authorization for granular access control
 
+### 1.7.1 Overview
+
+Application-level authorization determines what an authenticated user is allowed to do inside an application.
+
+In AWS, IAM controls access to AWS resources and services. However, IAM alone is usually insufficient to control what individual application users can do.
+
+For example, imagine a Java Spring Boot application that manages customers and orders.
+
+The application has three types of users:
+- Administrator
+- Manager
+- Customer
+
+All three users may authenticate successfully, but they should not have the same permissions.
+
+| User | Permissions |
+|------|-------------|
+|Administrator | Manage all users, customers, and orders |
+| Manager | View customers and manage orders |
+| Customer | View only their own orders |
+
+This is application-level authorization.
+
+Main objective: Implement fine-grained access control based on user identity, roles, attributes, ownership, and business rules.
+
+#### Authentication vs. authorization
+
+These concepts are different and frequently appear together in exam questions.
+
+<img width="940" height="349" alt="Screenshot from 2026-11-30 09-47-01" src="https://github.com/user-attachments/assets/48772c2d-fafc-4f99-861f-5c77ce7283dc" />
+
+A user can be successfully authenticated and still receive an HTTP 403 Forbidden response because they lack permission.
+
+### 1.7.2 Why IAM is not enough
+
+### 1.7.3 Role-Based Access Control (RBAC)
+
+### 1.7.4 Attribute-Based Access Control (ABAC)
+
+### 1.7.5 Fine-grained authorization using resource ownership
+
+### 1.7.6 OAuth 2.0 scopes and application permissions
+
+### 1.7.7 Amazon Cognito groups for role-based authorization
+
+### 1.7.8 Amazon Verified Permissions
+
+### 1.7.9 Lambda authorizers for custom authorization
+
+### 1.7.10 HTTP authorization responses: 401 vs. 403
+
 ## 1.8 Managing authentication between services in microservices architectures
 
