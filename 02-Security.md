@@ -834,6 +834,78 @@ Recommended
 
 For human developers accessing AWS accounts, prefer IAM Identity Center and temporary credentials over permanent IAM user access keys.
 
+### **1.3.4 Environment Variables**
+
+Applications can obtain AWS credentials from environment variables.
+
+This is a common approach for local development, containers and automated environments.
+
+The standard environment variables are:
+
+| Variable                | Description             |
+| ----------------------- | ----------------------- |
+| `AWS_ACCESS_KEY_ID`     | Access key identifier   |
+| `AWS_SECRET_ACCESS_KEY` | Secret access key       |
+| `AWS_SESSION_TOKEN`     | Temporary session token |
+| `AWS_REGION`            | Default AWS Region      |
+| `AWS_PROFILE`           | Profile to use          |
+
+Example:
+
+```
+export AWS_ACCESS_KEY_ID="AKIAEXAMPLE"
+export AWS_SECRET_ACCESS_KEY="exampleSecret"
+export AWS_REGION="us-east-1"
+```
+
+For temporary credentials, also configure:
+
+```
+export AWS_SESSION_TOKEN="temporarySessionToken"
+```
+
+**Important:** Never commit real credentials to GitHub or embed them in source code.
+
+Environment variables are a credential delivery mechanism, not automatically a secure secret-management solution. Protect them from exposure through logs, process inspection, deployment configuration and debugging tools.
+
+### **1.3.5 Default Credentials Provider Chain**
+
+This is one of the most important concepts for AWS SDK development.
+
+The **Default Credentials Provider Chain** allows AWS SDKs to automatically discover credentials from supported sources.
+
+You don't need to manually provide credentials every time you create an AWS service client.
+
+For AWS SDK for Java 2.x, the default chain checks these sources in order:
+
+### **Java SDK 2.x credential provider chain**
+
+<img width="938" height="528" alt="Screenshot from 2026-11-30 08-10-57" src="https://github.com/user-attachments/assets/c558504c-97aa-4422-8d21-64e2efb8309f" />
+
+The SDK stops searching when it finds a provider that successfully supplies the required credentials.
+
+If no provider succeeds, the SDK throws a credentials-related exception.
+
+#### **Why is this important?**
+
+Imagine you deploy a Java application to an EC2 instance.
+
+You attach an IAM role to the instance.
+
+The AWS SDK automatically retrieves temporary credentials from the EC2 metadata service.
+
+You do not need to:
+
+- Create an IAM user.
+- Generate access keys.
+- Store credentials in `application.properties`.
+- Hardcode credentials in Java.
+- Manually refresh credentials.
+
+The SDK handles credential discovery and refresh through its provider.
+
+This is one of the main reasons AWS recommends IAM roles for workloads.
+
 
 ## 1.4 Make authenticated calls to AWS services
 
