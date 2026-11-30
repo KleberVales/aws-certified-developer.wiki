@@ -389,7 +389,154 @@ When a user successfully authenticates with a Cognito User Pool, Cognito can iss
 
 Use an access token to authorize API operations. Do not confuse the ID token with the access token.
 
-Cognito access tokens can contain OAuth scopes and user group information.&#x20;
+Cognito access tokens can contain OAuth scopes and user group information.
+
+### **1.2.4 Understanding JWT (JSON Web Token)**
+
+Amazon Cognito commonly uses JWTs to represent authenticated sessions.
+
+A JWT is a compact token format containing three parts:
+
+1. Header
+2. Payload
+3. Signature
+
+The three parts are separated by dots (`.`).
+
+<img width="949" height="393" alt="Screenshot from 2026-11-30 07-35-34" src="https://github.com/user-attachments/assets/f07112ff-33bc-4c73-9feb-a338a9202584" />
+
+#### **Header**
+
+The header contains metadata about the token.
+
+Example:
+
+```
+{
+  "alg": "RS256",
+  "kid": "abc123",
+  "typ": "JWT"
+}
+```
+
+- `alg`: Algorithm used to sign the token.
+- `kid`: Identifier of the public key used to verify the signature.
+- `typ`: Token type.
+
+#### **Payload**
+
+The payload contains claims (information about the token and its subject).
+
+Example:
+
+```
+{
+  "sub": "12345678-1234-1234",
+  "iss": "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_example",
+  "token_use": "access",
+  "client_id": "exampleclient123",
+  "scope": "openid profile",
+  "exp": 1893456000
+}
+```
+
+Important claims:
+
+| Claim            | Meaning                                                   |
+| ---------------- | --------------------------------------------------------- |
+| `sub`            | Unique subject identifier                                 |
+| `iss`            | Token issuer                                              |
+| `exp`            | Expiration timestamp                                      |
+| `iat`            | Token issued-at timestamp                                 |
+| `nbf`            | Token must not be accepted before this time, when present |
+| `aud`            | Intended audience, when present                           |
+| `client_id`      | Cognito application client identifier                     |
+| `scope`          | Granted OAuth scopes                                      |
+| `token_use`      | Indicates whether the token is an access or ID token      |
+| `cognito:groups` | Cognito user groups, when configured                      |
+
+**Important:** JWT payloads are Base64URL-encoded, not encrypted by default. Anyone possessing the token can decode and read its claims.
+
+Never put passwords, secrets or sensitive information in JWT claims.
+
+#### **Signature**
+
+The signature protects the token against unauthorized modification.
+
+For example, if someone changes the payload to claim administrator privileges, the original signature will no longer be valid.
+
+Cognito signs its JWTs using asymmetric cryptography.
+
+The API can verify the signature using the public key published by the Cognito User Pool through its JWKS endpoint.
+
+This means the API does not need the private signing key.
+
+<img width="945" height="532" alt="Screenshot from 2026-11-30 07-37-38" src="https://github.com/user-attachments/assets/2d26d082-23fd-415a-8118-9ea28f13613c" />
+
+### **1.2.5 API Gateway and JWT Authorizers**
+
+AWS API Gateway can validate JWTs automatically, reducing the amount of authentication code you need to write.
+
+There are two relevant configurations:
+
+#### **A. Cognito User Pool Authorizer — REST API**
+
+You can configure an API Gateway REST API to use a Cognito User Pool authorizer.
+
+The process:
+
+1. Create a Cognito User Pool.
+2. Configure the API Gateway authorizer.
+3. Associate the authorizer with protected API methods.
+4. Configure OAuth scopes when needed.
+5. Deploy the API.
+
+When a client calls the API, API Gateway validates the supplied Cognito token.
+
+If the token is missing or invalid, the request is rejected.
+
+#### **B. JWT Authorizer — HTTP API**
+
+API Gateway HTTP APIs support JWT authorizers.
+
+You configure:
+
+- Issuer URL.
+- Audience.
+- Identity source.
+- Required authorization scopes.
+
+Example:
+
+```
+Issuer:
+https://cognito-idp.us-east-1.amazonaws.com/us-east-1_example
+
+Audience:
+exampleclient123
+
+Identity source:
+$request.header.Authorization
+```
+
+The client sends:
+
+```
+Authorization: Bearer eyJhbGciOiJSUzI1NiIs...
+```
+
+API Gateway validates the JWT and checks the required scopes.
+
+**REST API vs. HTTP API**
+
+| Feature                      | REST API                | HTTP API              |
+| ---------------------------- | ----------------------- | --------------------- |
+| Cognito User Pool authorizer | Yes                     | Use JWT authorizer    |
+| JWT authorizer               | Different configuration | Native JWT authorizer |
+| Lambda authorizer            | Yes                     | Yes                   |
+| OAuth scopes                 | Supported               | Supported             |
+
+For the exam, remember that HTTP APIs support native JWT authorizers, while REST APIs support Cognito User Pool authorizers.
 
 ## 1.3 Configure programmatic access to AWS
 
