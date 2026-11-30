@@ -1125,3 +1125,52 @@ A user can be successfully authenticated and still receive an HTTP 403 Forbidden
 
 ## 1.8 Managing authentication between services in microservices architectures
 
+### 1.8.1 Overview
+
+In a microservices architecture, applications are divided into independent services that communicate with each other through APIs, HTTP requests, messaging systems, or event-driven mechanisms.
+
+Each service may need to authenticate another service before accepting a request.
+
+For example, imagine an e-commerce application built with Java and Spring Boot:
+- api-gateway
+- service-user
+- service-customer
+- service-product
+- service-order
+- service-payment
+
+When service-order needs to communicate with service-payment, how does service-payment know that the request comes from an authorized service?
+
+This is the central problem addressed by this skill.
+
+Service-to-service authentication establishes the identity of the calling service. Authorization determines whether that service is allowed to perform the requested operation.
+
+### 1.8.2 Why do microservices need authentication?
+
+Consider this architecture:
+
+<img width="952" height="343" alt="Screenshot from 2026-11-30 09-57-32" src="https://github.com/user-attachments/assets/7e4502d5-a94a-4402-84ce-bbc0f7ddcbc0" />
+
+Suppose the Order Service calls the Payment Service:
+
+```http
+POST /api/payments
+Content-Type: application/json
+
+{
+  "orderId": 123,
+  "amount": 250.00
+}
+```
+
+Without authentication, the Payment Service cannot reliably determine whether the request came from:
+- The legitimate Order Service.
+- An unauthorized internal application.
+- An external attacker.
+
+Even if services run inside a private VPC, they should not automatically trust every request.
+
+This is related to the Zero Trust security principle:
+
+> Never automatically trust a request just because it originates from inside the network.
+
