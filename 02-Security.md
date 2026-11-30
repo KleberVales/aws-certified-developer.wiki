@@ -955,6 +955,16 @@ If authentication and authorization succeed, S3 processes the request.
 
 <img width="934" height="507" alt="Screenshot from 2026-11-30 08-22-12" src="https://github.com/user-attachments/assets/3ba61ed9-58b5-4446-a696-302573986590" />
 
+### 1.4.2 How AWS Authenticates API Requests
+
+### 1.4.3 AWS SDKs Automatically Sign Requests
+
+### 1.4.4 Making Authenticated Calls Using AWS CLI
+
+### 1.4.5 Presigned URLs — Authenticated Access Without Sharing Credentials
+
+### 1.4.6 Making Authenticated Calls from Java Applications
+
 
 ## 1.5 Assume an IAM profile
 
