@@ -878,8 +878,6 @@ You don't need to manually provide credentials every time you create an AWS serv
 
 For AWS SDK for Java 2.x, the default chain checks these sources in order:
 
-### **Java SDK 2.x credential provider chain**
-
 <img width="938" height="528" alt="Screenshot from 2026-11-30 08-10-57" src="https://github.com/user-attachments/assets/c558504c-97aa-4422-8d21-64e2efb8309f" />
 
 The SDK stops searching when it finds a provider that successfully supplies the required credentials.
