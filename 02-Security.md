@@ -904,6 +904,35 @@ The SDK handles credential discovery and refresh through its provider.
 
 This is one of the main reasons AWS recommends IAM roles for workloads.
 
+### **1.3.6 IAM Roles for Applications Running on AWS**
+
+When an application runs inside AWS, the recommended approach is to associate an IAM role with the compute service.
+
+The application receives temporary credentials automatically.
+
+Different AWS services provide credentials through different mechanisms.
+
+| AWS service   | Credential mechanism     |
+| ------------- | ------------------------ |
+| Amazon EC2    | Instance Profile         |
+| AWS Lambda    | Execution Role           |
+| Amazon ECS    | Task Role                |
+| Amazon EKS    | IRSA or EKS Pod Identity |
+| AWS CodeBuild | Service Role             |
+
+#### **EC2 — Instance Profile**
+
+An EC2 instance can be associated with an IAM role through an instance profile.
+
+For example, a Java application running on EC2 needs to read files from S3.
+
+You create an IAM role with permission to read a specific bucket and attach it to the EC2 instance.
+
+The SDK obtains temporary credentials through IMDS.
+
+<img width="958" height="528" alt="Screenshot from 2026-11-30 08-13-35" src="https://github.com/user-attachments/assets/d03eb799-0827-4865-88f3-0e9f855c0bbc" />
+
+
 
 ## 1.4 Make authenticated calls to AWS services
 
