@@ -273,6 +273,69 @@ If it mentions SAML federation, remember `AssumeRoleWithSAML`.
 
 ## 1.2 Protect applications using bearer tokens
 
+### **1.2.1 What is a Bearer Token?**
+
+A **Bearer Token** is a security credential that grants access to a protected resource to whoever possesses the token.
+
+The word *bearer* means the person or system carrying the token.
+
+In simple terms:
+
+**Whoever possesses a valid bearer token can use it to access the resources authorized by that token.**
+
+For example, imagine a customer logging into an e-commerce application.
+
+1. The customer submits their username and password.
+2. Amazon Cognito authenticates the customer.
+3. Cognito generates tokens.
+4. The application receives an access token.
+5. The frontend sends the token with subsequent API requests.
+6. The backend validates the token before allowing access.
+
+A typical HTTP request looks like this:
+
+```
+GET /api/customers HTTP/1.1
+Host: api.example.com
+Authorization: Bearer eyJhbGciOiJSUzI1NiIs...
+```
+
+The important part is:
+
+```
+Authorization: Bearer <access_token>
+```
+
+The `Authorization` header communicates the authentication credential to the API.
+
+#### **Why use Bearer Tokens?**
+
+Bearer tokens are commonly used because they:
+
+- Avoid sending usernames and passwords with every request.
+- Support stateless authentication.
+- Work across distributed applications and microservices.
+- Allow applications to validate access tokens without contacting the identity provider on every request.
+- Can carry claims and scopes used for authorization.
+
+**Important:** A bearer token is sensitive. Anyone who obtains a valid token may be able to use it until it expires or is otherwise invalidated.
+
+### **1.2.2 OAuth 2.0 and Bearer Tokens**
+
+To understand bearer tokens, you need to understand OAuth 2.0.
+
+**OAuth 2.0 is an authorization framework that allows an application to obtain limited access to protected resources.**
+
+For example:
+
+Imagine an application that needs permission to access a user's Google Calendar.
+
+Instead of asking for the user's Google password, the application redirects the user to Google.
+
+The user grants permission, and Google issues an access token.
+
+The application then uses that token to access the authorized resources.
+
 ## 1.3 Configure programmatic access to AWS
 
 ## 1.4 Make authenticated calls to AWS services
