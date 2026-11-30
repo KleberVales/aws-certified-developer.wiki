@@ -932,9 +932,29 @@ The SDK obtains temporary credentials through IMDS.
 
 <img width="958" height="528" alt="Screenshot from 2026-11-30 08-13-35" src="https://github.com/user-attachments/assets/d03eb799-0827-4865-88f3-0e9f855c0bbc" />
 
-
-
 ## 1.4 Make authenticated calls to AWS services
+
+### **1.4.1 What are Authenticated Calls to AWS Services?**
+
+When an application communicates with an AWS service, it must prove its identity and demonstrate that it has permission to perform the requested operation.
+
+This process involves two important concepts:
+
+- **Authentication:** AWS verifies who is making the request.
+- **Authorization:** AWS determines whether that identity has permission to perform the requested operation.
+
+For example, imagine a Java Spring Boot application that needs to upload a file to Amazon S3.
+
+The application sends a request to S3, but AWS needs to verify:
+
+1. Which AWS identity is making the request?
+2. Is the request authentic?
+3. Does the identity have permission to upload files to this bucket?
+
+If authentication and authorization succeed, S3 processes the request.
+
+<img width="934" height="507" alt="Screenshot from 2026-11-30 08-22-12" src="https://github.com/user-attachments/assets/3ba61ed9-58b5-4446-a696-302573986590" />
+
 
 ## 1.5 Assume an IAM profile
 
