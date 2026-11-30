@@ -371,6 +371,27 @@ For AWS applications, Amazon Cognito supports both OAuth 2.0 and OpenID Connect.
 
 **Exam tip:** OAuth 2.0 is primarily about authorization, while OIDC adds an authentication layer.
 
+### **1.2.3 Types of tokens in Amazon Cognito**
+
+When a user successfully authenticates with a Cognito User Pool, Cognito can issue three types of tokens.
+
+<img width="949" height="718" alt="Screenshot from 2026-11-30 07-32-20" src="https://github.com/user-attachments/assets/973f14e9-d6a0-4b73-afbc-2403a5fd70b5" />
+
+
+#### **Comparison**
+
+| Token         | Purpose       | Sent to protected API? |
+| ------------- | ------------- | ---------------------- |
+| Access Token  | Authorization | Yes                    |
+| ID Token      | User identity | Usually no             |
+| Refresh Token | Renew tokens  | No                     |
+
+**Important exam distinction:**
+
+Use an access token to authorize API operations. Do not confuse the ID token with the access token.
+
+Cognito access tokens can contain OAuth scopes and user group information.&#x20;
+
 ## 1.3 Configure programmatic access to AWS
 
 ## 1.4 Make authenticated calls to AWS services
