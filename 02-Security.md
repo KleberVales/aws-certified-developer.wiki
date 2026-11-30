@@ -540,6 +540,26 @@ For the exam, remember that HTTP APIs support native JWT authorizers, while REST
 
 ## 1.3 Configure programmatic access to AWS
 
+### **1.3.1 What is Programmatic Access?**
+
+**Programmatic access** allows applications, scripts, command-line tools, and automated services to interact with AWS resources through APIs, without requiring a human to manually log in through the AWS Management Console.
+
+For example, imagine you have a Java Spring Boot application that needs to upload files to Amazon S3.
+
+Instead of opening the AWS Console and uploading files manually, your application can use the AWS SDK for Java to communicate directly with S3.
+
+Other examples include:
+
+- A Python script that creates EC2 instances.
+- A Java application that reads and writes DynamoDB records.
+- A CI/CD pipeline that deploys applications to AWS.
+- An AWS CLI command that retrieves information about an S3 bucket.
+- A Lambda function that accesses an SQS queue.
+
+The fundamental idea:
+
+**Programmatic access requires an application or user to obtain AWS credentials and use them to authenticate requests to AWS services.**
+
 ## 1.4 Make authenticated calls to AWS services
 
 ## 1.5 Assume an IAM profile
