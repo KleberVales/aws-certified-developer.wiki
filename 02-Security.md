@@ -560,6 +560,9 @@ The fundamental idea:
 
 **Programmatic access requires an application or user to obtain AWS credentials and use them to authenticate requests to AWS services.**
 
+<img width="954" height="501" alt="Screenshot from 2026-11-30 07-50-56" src="https://github.com/user-attachments/assets/7fd4992e-f9d2-4e65-b430-b561ac7e7010" />
+
+
 ## 1.4 Make authenticated calls to AWS services
 
 ## 1.5 Assume an IAM profile
