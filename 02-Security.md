@@ -1174,3 +1174,24 @@ This is related to the Zero Trust security principle:
 
 > Never automatically trust a request just because it originates from inside the network.
 
+### 1.8.3 Service-to-service authentication vs. user authentication
+
+### 1.8.4 IAM roles for service-to-service communication
+
+### 1.8.5 AWS Signature Version 4 (SigV4)
+
+### 1.8.6 OAuth 2.0 Client Credentials Flow
+
+### 1.8.7 Amazon Cognito for machine-to-machine authentication
+
+### 1.8.8 Mutual TLS (mTLS)
+
+### 1.8.9 Authentication in Amazon ECS and Amazon EKS
+
+### 1.8.10 Amazon VPC Lattice for service-to-service communication
+
+### 1.8.11 API Gateway for securing microservice APIs
+
+
+
+
