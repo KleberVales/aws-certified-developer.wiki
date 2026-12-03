@@ -1192,6 +1192,55 @@ This is related to the Zero Trust security principle:
 
 ### 1.8.11 API Gateway for securing microservice APIs
 
+# 2. Implement encryption using AWS services
+
+## 2.1 Defining encryption at rest and in transit
+
+### 2.1.1 What is encryption?
+
+Encryption is the process of transforming readable data (plaintext) into an unreadable format (ciphertext) using an algorithm and a cryptographic key.
+
+Only someone with the appropriate key can decrypt the ciphertext and recover the original data.
+
+<img width="953" height="441" alt="Screenshot from 2026-12-03 06-20-35" src="https://github.com/user-attachments/assets/08eefa3b-6a8e-441d-b24e-489575b31ed4" />
+
+Encryption protects data confidentiality. However, encryption alone does not guarantee data integrity, availability, or authorization.
+
+### 2.1.2 Encryption at Rest
+
+Encryption at rest protects data while it is stored on a persistent storage system.
+
+The objective is to prevent unauthorized access to stored data, especially if someone gains access to the underlying storage media or files.
+
+Examples include:
+- Files stored in Amazon S3.
+- Data stored in Amazon RDS databases.
+- EBS volumes attached to EC2 instances.
+- Backups and snapshots.
+- Data stored in Amazon DynamoDB.
+
+**How it works**
+
+When an application writes data to an encrypted storage service:
+
+1. The application sends plaintext data to the service.
+2. The service encrypts the data before storing it.
+3. The storage system retains ciphertext.
+4. When an authorized application reads the data, the service decrypts it before returning it.
+
+
+## 2.2 Certificate management
+
+## 2.3 Differences between client-side encryption and server-side encryption
+
+## 2.4 Encryption keys for encrypting or decrypting data
+
+## 2.5 SSH certificates and keys for development purposes
+
+## 2.6 Encryption beyond account limits
+
+## 2.7 Enable and disable the toggle switch
+
 
 
 
