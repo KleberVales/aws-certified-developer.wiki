@@ -2002,6 +2002,145 @@ If a KMS key is in the disabled state, KMS will not rotate its key material, and
 
 ## 3.1 Data classification
 
+### 3.1.1 What is Data Classification?
+
+Data classification is the process of identifying, categorizing, and classifying information according to its level of sensitivity and impact in case of exposure, alteration, or loss.
+
+The goal is to determine how each type of data should be:
+- Stored.
+- Encrypted.
+- Accessed.
+- Shared.
+- Monitored.
+- Retained or deleted.
+
+Imagine an e-commerce application that stores:
+
+Information | Classification
+-- | --
+Customer Name | PII
+CPF | PII
+Email | PII
+Home Address | PII
+Order Number | Operational Information
+Payment Card Details | Sensitive Financial Data
+Password | Sensitive Credential
+Purchase History | Personal and Potentially Sensitive Information
+
+Note that not all data has the same level of sensitivity.
+
+A password, for example, requires specific storage controls, such as secure hashing, while a delivery address requires privacy and access controls.
+
+### 3.1.2 Main data categories
+
+For this skill, two concepts are especially important:
+
+- PII — Personally Identifiable Information.
+- PHI — Protected Health Information.
+
+It is also useful to know financial data, credentials, and confidential business information.
+
+**PII — Personally Identifiable Information**
+
+PII stands for Personally Identifiable Information.
+
+It is information that directly identifies a person or that can allow their identification when combined with other information.
+
+Examples:
+
+<img width="926" height="582" alt="Screenshot from 2026-12-03 10-20-04" src="https://github.com/user-attachments/assets/3b007465-c53a-45e1-8a49-f3b1d885e5d8" />
+
+- Direct and Indirect PII
+
+It's important to understand that a person can be identified in two ways.
+
+Direct identification: information identifies a person by itself.
+
+Example:
+
+```text
+Nome: João da Silva
+CPF: 123.456.789-00
+```
+
+Indirect identification: a single piece of information may not identify a person, but the combination of several pieces of information can allow for their identification.
+
+Example:
+
+```text
+Data de nascimento: 10/05/1990
+Cidade: São Paulo
+Profissão: Engenheiro
+```
+
+When combined with other information, these characteristics can help identify a person.
+
+**PHI — Protected Health Information**
+
+PHI stands for Protected Health Information.
+
+It is individually identifiable health information protected under U.S. HIPAA (Health Insurance Portability and Accountability Act) legislation.
+
+Examples:
+- Medical diagnoses.
+- Medical history.
+- Test results.
+- Medical prescriptions.
+- Treatment information.
+- Data from health insurance plans associated with an individual.
+- Information about medical consultations and procedures.
+
+<img width="946" height="423" alt="Screenshot from 2026-12-03 10-22-39" src="https://github.com/user-attachments/assets/2d08f646-dd91-4b34-804f-8ede30a1aee7" />
+
+PII versus PHI
+
+Characteristic | PII | PHI
+-- | -- | --
+Meaning | Personally identifiable information | Protected health information
+Identifies a person | Yes, directly or indirectly | Yes, in the context of HIPAA
+Medical data | Not necessarily | Yes
+Example | CPF (Brazilian tax ID), phone number, address | Diagnosis, exams, treatments
+Reference regulation | Varies by country and context | HIPAA, in the United States
+
+Important distinction: PHI may contain PII, but not all PII is PHI.
+
+For example:
+- CPF (Brazilian Individual Taxpayer Registry): PII, but not PHI.
+- Medical diagnosis associated with an identifiable patient: PHI and also contains personally identifiable information.
+
+### 3.1.3 Data Classification Levels
+
+Each organization can define its own classification model. A common model uses four levels:
+
+<img width="952" height="565" alt="Screenshot from 2026-12-03 10-25-13" src="https://github.com/user-attachments/assets/c48be0b1-e29e-4f1b-b6cb-4128abfb7088" />
+
+### 3.1.4 How does AWS help identify sensitive data?
+
+The most important service to associate with this skill is Amazon Macie.
+
+**Amazon Macie**
+
+A data security and privacy service that discovers and identifies sensitive information stored in Amazon S3.
+
+Macie uses techniques such as:
+
+- Machine learning.
+- Pattern matching.
+- Managed data identifiers.
+- Custom data identifiers.
+
+It can identify data such as:
+
+- CPF (Brazilian taxpayer ID) and identification numbers from specific countries.
+- Passport numbers.
+- Addresses and phone numbers.
+- Credit card numbers.
+- Bank account numbers.
+- Health information.
+- AWS secret access keys and private keys.
+
+
+
 ## 3.2 Encrypting environment variables containing sensitive data
 
 ## 3.3 Secret management services to protect sensitive data
