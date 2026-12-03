@@ -1292,6 +1292,118 @@ A certificate typically contains:
 | Signature                      | CA's digital signature                                        |
 | Subject Alternative Name (SAN) | Additional DNS names or identities covered by the certificate |
 
+**Example**
+
+Suppose you access:
+
+```text
+https://api.example.com
+```
+
+The server presents a TLS certificate containing api.example.com as a valid DNS identity.
+
+Your browser checks whether:
+
+1. The certificate is valid and has not expired.
+2. The requested hostname matches a name in the certificate.
+3. The certificate was issued by a trusted CA.
+4. The certificate chain and signatures are valid.
+
+If validation succeeds, the browser can trust that it is communicating with the server identified by that certificate, subject to the security of the connection and endpoint.
+
+### 2.2.2 What is a Certificate Authority (CA)?
+
+A Certificate Authority (CA) is an entity responsible for issuing and signing digital certificates.
+
+The CA verifies that the certificate requester is entitled to use the identity being certified, according to its validation policies.
+
+There are two important types of CA:
+
+**Public Certificate Authority**
+
+A public CA issues certificates that are trusted by browsers and operating systems through their built-in trust stores.
+
+Examples include publicly trusted certificate providers.
+
+Use cases:
+- Public websites.
+- Public APIs.
+- Customer-facing applications.
+- HTTPS endpoints accessible from the internet.
+
+**Private Certificate Authority**
+
+A private CA issues certificates for an organization's internal systems.
+
+Use cases:
+- Internal microservices.
+- Private APIs.
+- Internal servers.
+- Devices and workloads within an enterprise.
+- Mutual TLS (mTLS) authentication between services.
+
+A private CA is generally trusted only by clients configured with the corresponding private CA trust chain.
+
+Important: A certificate issued by a private CA is not automatically trusted by public browsers.
+
+### 2.2.3 Certificate chain of trust
+
+A certificate chain establishes trust from a certificate presented by a server back to a trusted root CA.
+
+A typical hierarchy contains:
+
+**Root CA**
+
+Trust anchor
+
+**Intermediate CA**
+
+Certificate issued by the root CA
+
+**End-entity certificate**
+
+Used by a server, such as api.example.com
+- Root CA: The top-level authority. Its certificate is generally self-signed and must be trusted by the client.
+- Intermediate CA: An authority certified by another CA, commonly the root.
+- End-entity certificate: The certificate installed or associated with the server or application.
+
+Why use intermediate CAs? They reduce the need to use the root CA directly for routine certificate issuance and help isolate operational risk.
+
+### 2.2.4 AWS Certificate Manager (ACM)
+
+AWS Certificate Manager (ACM) is an AWS service that simplifies the provisioning, management, and deployment of SSL/TLS certificates.
+
+Instead of manually purchasing, installing, and renewing certificates for supported AWS services, you can use ACM to manage much of the certificate lifecycle.
+
+What can ACM do?
+- Request public certificates.
+- Request private certificates through AWS Private CA.
+- Import certificates issued by external Certificate Authorities.
+- Manage certificate renewal for eligible certificates.
+- Integrate certificates with AWS services.
+- Monitor certificate-related events.
+
+**AWS services integrated with ACM**
+
+| AWS service                             | Certificate usage                          |
+| --------------------------------------- | ------------------------------------------ |
+| Elastic Load Balancing                  | HTTPS listeners                            |
+| Amazon CloudFront                       | HTTPS connections with viewers and origins |
+| Amazon API Gateway                      | Custom domain names with HTTPS             |
+| AWS services supporting ACM integration | TLS certificate deployment                 |
+
+For example, an Application Load Balancer can use an ACM certificate to terminate HTTPS connections from clients.
+
+**Types of certificates in ACM**
+
+ACM provides three main certificate categories:
+
+| Type     | Description                                     | Typical use                        |
+| -------- | ----------------------------------------------- | ---------------------------------- |
+| Public   | Issued by a publicly trusted CA                 | Public websites and APIs           |
+| Private  | Issued by a CA in your AWS Private CA hierarchy | Internal applications and services |
+| Imported | Issued externally and imported into ACM         | Existing third-party certificates  |
+
 ## 2.3 Differences between client-side encryption and server-side encryption
 
 ## 2.4 Encryption keys for encrypting or decrypting data
