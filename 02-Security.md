@@ -1998,4 +1998,18 @@ Even if automatic rotation is disabled, you can still manually trigger RotateKey
 **Behavior when a key is disabled or pending deletion**
 If a KMS key is in the disabled state, KMS will not rotate its key material, and you cannot modify the rotation status. If the key is pending deletion, the rotation status is automatically set to false.
 
+# 3. Manage sensitive data in application code
+
+## 3.1 Data classification
+
+## 3.2 Encrypting environment variables containing sensitive data
+
+## 3.3 Secret management services to protect sensitive data
+
+## 3.4 Clean sensitive data
+
+## 3.5 Application-level data cleansing and masking
+
+## 3.6 Data access patterns for multi-tenant applications
+
 
