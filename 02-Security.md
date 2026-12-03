@@ -16,7 +16,7 @@
 ## 2.3 Differences between client-side encryption and server-side encryption
 ## 2.4 Encryption keys for encrypting or decrypting data
 ## 2.5 SSH certificates and keys for development purposes
-## 2.6 Encryption beyond account limits
+## 2.6 Encryption across account boundaries
 ## 2.7 Enable and disable the toggle switch
 
 # 3. Manage sensitive data in application code
@@ -1830,7 +1830,123 @@ It contains information such as:
 - Validity period.
 - Certificate authority signature.
 
-## 2.6 Encryption beyond account limits
+## 2.6 Encryption across account boundaries
+
+This skill tests how to share and use encrypted data between different AWS accounts.
+
+### 2.6.1 Understanding the cross-account landscape
+
+Imagine a company has two AWS accounts:
+
+<img width="947" height="376" alt="Screenshot from 2026-12-03 07-54-16" src="https://github.com/user-attachments/assets/2222a74e-7cdd-4e89-9caf-41081a4a5597" />
+
+This scenario is called cross-account access.
+
+Account A manages the KMS key, but allows an authorized identity from Account B to use certain cryptographic operations.
+
+Practical example:
+- Account A centralizes the organization's encryption keys.
+- Account B runs a Java application.
+- The application needs to decrypt data protected by Account A's key.
+- Account A grants permission to Account B.
+- Account B also needs to grant permission to the role that runs the application.
+
+The central point: it is not enough to allow access only to the account that owns the key.
+
+### 2.6.2 How does cross-account access work in KMS?
+
+For an identity in Account B to use a KMS key in Account A, two authorizations are typically required:
+
+1. Key policy in Account A: allows Account B or a specific identity in Account B to use the key.
+2. IAM policy in Account B: allows the identity running the application to invoke KMS operations.
+
+<img width="946" height="373" alt="Screenshot from 2026-12-03 07-56-00" src="https://github.com/user-attachments/assets/325a4760-2fde-47ec-a7db-05ca2240f25f" />
+
+If one of these authorizations is missing, access may be denied.
+
+Note: Policy conditions, explicit denial permissions, SCPs, grants, and other applicable restrictions must also be considered.
+
+### 2.6.3 Setting up access between accounts
+
+Let's build a concrete example.
+
+Item | Valor
+-- | --
+Conta A — proprietária | 111111111111
+Conta B — aplicação | 222222222222
+Região | us-east-1
+Chave KMS | alias/company-key
+Role da aplicação | DeveloperApplicationRole
+
+The key belongs to Account A. The application running on Account B needs to decrypt data using it.
+
+**Step 1 — Configure the Key Policy in Account A**
+
+Account A must add a statement to the KMS key policy allowing Account B to use the key.
+
+Simplified example:
+
+```json
+{
+  "Sid": "AllowAccountBToUseTheKey",
+  "Effect": "Allow",
+  "Principal": {
+    "AWS": "arn:aws:iam::222222222222:root"
+  },
+  "Action": [
+    "kms:Decrypt",
+    "kms:Encrypt",
+    "kms:DescribeKey"
+  ],
+  "Resource": "*"
+}
+```
+
+- What does each element mean?
+
+Elemento | Significado
+-- | --
+Sid | Identificador da declaração
+Effect | Permite a operação (Allow)
+Principal | Conta autorizada
+Action | Operações permitidas
+Resource | A chave à qual a política está associada
+
+Why use arn:aws:iam::222222222222:root?
+
+In this context, this ARN represents AWS account B as the primary account. It allows administrators of Account B to delegate the permissions authorized in the Key policy to their own roles and users through IAM policies.
+
+This does not mean that only the root user of Account B can use the key.
+
+The Key policy is configured in the account that owns the key, that is, Account A.
+
+**Step 2 — Configure the IAM policy on Account B**
+
+Now we need to allow the application role to perform operations on the Account A key.
+
+Attach this policy to the DeveloperApplicationRole:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "kms:Decrypt",
+        "kms:Encrypt",
+        "kms:DescribeKey"
+      ],
+      "Resource": "arn:aws:kms:us-east-1:111111111111:key/KEY_ID"
+    }
+  ]
+}
+```
+
+Why do we need both policies?
+
+- Account A's Key policy establishes that Account B can use the key.
+- Account B's IAM policy establishes which identities within Account B can do so.
 
 ## 2.7 Enable and disable the toggle switch
 
