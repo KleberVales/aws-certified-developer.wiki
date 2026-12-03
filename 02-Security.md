@@ -1228,6 +1228,47 @@ When an application writes data to an encrypted storage service:
 3. The storage system retains ciphertext.
 4. When an authorized application reads the data, the service decrypts it before returning it.
 
+<img width="949" height="533" alt="Screenshot from 2026-12-03 06-23-20" src="https://github.com/user-attachments/assets/261c3a81-8857-469b-a1ca-2c00367ffdb9" />
+
+### 2.1.3 Encryption in Transit
+
+Encryption in transit protects data while it is being transmitted between two systems.  
+The objective is to prevent unauthorized parties from reading or modifying data during transmission.
+
+Examples include:
+- A browser communicating with an application.
+- An application communicating with an API.
+- A Java microservice communicating with another microservice.
+- An application communicating with an RDS database.
+- An application uploading a file to S3.
+
+The objective is to prevent unauthorized parties from reading or modifying data during transmission.
+
+**How it works**
+
+Encryption in transit commonly uses TLS (Transport Layer Security).
+
+For example, when a browser connects to an HTTPS website:
+
+1. The browser establishes a TLS connection with the server.
+2. The server presents its digital certificate.
+3. The browser validates the certificate.
+4. The client and server establish shared session keys.
+5. Application data is transmitted through the encrypted connection.
+
+<img width="951" height="542" alt="Screenshot from 2026-12-03 06-26-02" src="https://github.com/user-attachments/assets/d4a30e0c-a564-4bfa-81c3-d37e202f587d" />
+
+**Common AWS services and mechanisms**
+
+| AWS service               | Encryption in transit                                                               |
+| ------------------------- | ----------------------------------------------------------------------------------- |
+| Amazon API Gateway        | HTTPS/TLS endpoints                                                                 |
+| Application Load Balancer | TLS termination using certificates from ACM                                         |
+| Amazon S3                 | HTTPS using TLS                                                                     |
+| Amazon RDS                | TLS connections between clients and databases                                       |
+| Amazon CloudFront         | HTTPS between viewers and CloudFront, and optionally between CloudFront and origins |
+| AWS service APIs          | HTTPS/TLS for API communication                                                     |
+
 
 ## 2.2 Certificate management
 
