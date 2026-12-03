@@ -1406,6 +1406,126 @@ ACM provides three main certificate categories:
 
 ## 2.3 Differences between client-side encryption and server-side encryption
 
+### 2.3.1 Understanding the difference
+
+Encryption transforms readable data (plaintext) into unreadable data (ciphertext) using an encryption algorithm and a cryptographic key.
+
+There are two main approaches:
+- **Client-Side Encryption (CSE):** Encryption happens before data is sent to AWS.
+- **Server-Side Encryption (SSE):** Encryption happens after data reaches the AWS service.
+
+<img width="839" height="996" alt="Screenshot from 2026-12-03 06-49-25" src="https://github.com/user-attachments/assets/3439d4c2-226e-4450-8a90-b1cea0947d18" />
+
+### 2.3.2 Client-Side Encryption (CSE)
+
+Client-side encryption means the application encrypts the data locally before transmitting it to an AWS service.
+
+The AWS service receives and stores already-encrypted data.
+
+**How it works**
+1. The application obtains or generates an encryption key.
+2. The application encrypts the original data.
+3. The encrypted data is transmitted to AWS.
+4. AWS stores the ciphertext without needing to decrypt it.
+5. When retrieving the data, the application downloads and decrypts it.
+
+**Example: Uploading a file to Amazon S3**
+
+Imagine an application that stores sensitive customer information.
+
+Instead of uploading the original file, the application encrypts it first.
+
+```java
+// Simplified conceptual example
+
+byte[] plaintext = file.getBytes();
+
+// Encrypt locally
+byte[] ciphertext = encryptionService.encrypt(plaintext);
+
+// Upload encrypted content to S3
+s3Client.putObject(
+    request,
+    RequestBody.fromBytes(ciphertext)
+);
+``` 
+
+When downloading:
+
+```java
+// Download encrypted content
+byte[] ciphertext = s3Client.getObjectAsBytes(request).asByteArray();
+
+// Decrypt locally
+byte[] plaintext = encryptionService.decrypt(ciphertext);
+```
+
+This is conceptual Java code; the encryption service must implement secure cryptography and key management.
+
+**Main characteristics**
+
+| Characteristic           | Client-Side Encryption              |
+| ------------------------ | ----------------------------------- |
+| Where encryption happens | Client application                  |
+| Where decryption happens | Client application                  |
+| AWS receives             | Ciphertext                          |
+| Key management           | Client or external key manager      |
+| AWS can read plaintext?  | Not from the encrypted object alone |
+| Application complexity   | Higher                              |
+
+**Advantages**
+
+- Greater control over encryption.
+- AWS does not need access to plaintext.
+- Encryption keys can remain outside AWS.
+- Useful for highly sensitive information.
+
+**Disadvantages**
+- More complex implementation.
+- Application must manage encryption and decryption.
+- Key loss can make data permanently inaccessible.
+- Searching and processing encrypted data can be difficult.
+
+### 2.3.3 Server-Side Encryption (SSE)
+
+Server-side encryption means the application sends data to an AWS service, and the service encrypts it before storing it.
+
+AWS manages the encryption and decryption operations.
+
+**How it works**
+
+1. The application sends data to AWS.
+2. AWS receives the data.
+3. AWS encrypts the data using an encryption key.
+4. AWS stores the encrypted data.
+5. When an authorized application requests the data, AWS decrypts it automatically.
+
+**Example: Amazon S3**
+
+Amazon S3 supports different server-side encryption options.
+
+<img width="865" height="879" alt="Screenshot from 2026-12-03 06-54-15" src="https://github.com/user-attachments/assets/76481fc9-20f0-42a7-9204-f2d76400cca9" />
+
+### 2.3.4 Understanding AWS KMS and Envelope Encryption
+
+This is another concept that frequently appears in the Developer Associate exam.
+
+AWS KMS is a managed service that allows applications to create and manage **cryptographic keys**.
+
+One important technique is Envelope Encryption.
+
+**What is Envelope Encryption?**
+
+Envelope encryption means encrypting your actual data with a data key, and then encrypting that data key with another key.
+
+There are two keys:
+
+- Data Encryption Key (DEK): Encrypts the actual data.
+- Key Encryption Key (KEK): Encrypts the DEK. In AWS, a KMS key can perform this operation.
+
+<img width="947" height="463" alt="Screenshot from 2026-12-03 06-56-38" src="https://github.com/user-attachments/assets/febec123-861c-4459-b3c7-04acd20ec604" />
+
+
 ## 2.4 Encryption keys for encrypting or decrypting data
 
 ## 2.5 SSH certificates and keys for development purposes
