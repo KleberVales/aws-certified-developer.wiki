@@ -1974,3 +1974,28 @@ Operation | API/CLI | Required Permission | Effect
 Enable rotation | EnableKeyRotation / aws kms enable-key-rotation | kms:EnableKeyRotation | After enabling, AWS KMS rotates automatically by default every 365 days; you can customize the period (90–2560 days)
 Disable rotation | DisableKeyRotation / aws kms disable-key-rotation | kms:DisableKeyRotation | The key continues using the current key material; rotation stops
 
+**Example CLI:**
+
+```bash
+# Enable rotation, custom period 180 days
+aws kms enable-key-rotation \
+  --key-id 1234abcd-12ab-34cd-56ef-1234567890ab \
+  --rotation-period-in-days 180
+
+# Disable rotation
+aws kms disable-key-rotation \
+  --key-id 1234abcd-12ab-34cd-56ef-1234567890ab
+```
+
+### 2.7.3 Critical Details for the Exam
+
+**After disabling rotation, previously encrypted data remains unaffected**
+After disabling rotation, the KMS key continues using the key material from when rotation was disabled. Data encrypted with older key material can still be decrypted because AWS KMS retains all historical versions. There is no need to re-encrypt data.
+
+**Disabling rotation does not affect on-demand rotation**
+Even if automatic rotation is disabled, you can still manually trigger RotateKeyOnDemand for on-demand rotation, and disabling automatic rotation does not cancel an in-progress on-demand rotation.
+
+**Behavior when a key is disabled or pending deletion**
+If a KMS key is in the disabled state, KMS will not rotate its key material, and you cannot modify the rotation status. If the key is pending deletion, the rotation status is automatically set to false.
+
+
