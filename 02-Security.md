@@ -17,7 +17,7 @@
 ## 2.4 Encryption keys for encrypting or decrypting data
 ## 2.5 SSH certificates and keys for development purposes
 ## 2.6 Encryption across account boundaries
-## 2.7 Enable and disable the toggle switch
+## 2.7 Enable and Disable Key Rotation
 
 # 3. Manage sensitive data in application code
 
@@ -1948,5 +1948,5 @@ Why do we need both policies?
 - Account A's Key policy establishes that Account B can use the key.
 - Account B's IAM policy establishes which identities within Account B can do so.
 
-## 2.7 Enable and disable the toggle switch
+## 2.7 Enable and Disable Key Rotation
 
