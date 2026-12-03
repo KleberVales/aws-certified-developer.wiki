@@ -1525,15 +1525,118 @@ There are two keys:
 
 <img width="947" height="463" alt="Screenshot from 2026-12-03 06-56-38" src="https://github.com/user-attachments/assets/febec123-861c-4459-b3c7-04acd20ec604" />
 
-
 ## 2.4 Encryption keys for encrypting or decrypting data
+
+This skill focuses on using AWS Key Management Service (AWS KMS) to encrypt and decrypt data, manage cryptographic keys, and integrate encryption into applications.
+
+### 2.4.1 Understanding AWS Key Management Service (KMS)
+
+<img width="971" height="138" alt="Screenshot from 2026-12-03 07-05-20" src="https://github.com/user-attachments/assets/3851137b-5585-4b11-a1b3-88f950e2a904" />
+
+KMS provides centralized key management for AWS applications and services.
+
+Instead of implementing your own cryptographic infrastructure, you can use KMS to:
+- Create encryption keys.
+- Encrypt and decrypt data.
+- Generate data encryption keys.
+- Control who can use encryption keys.
+- Audit cryptographic operations.
+- Integrate encryption with other AWS services.
+
+**Why is KMS important?**
+
+Imagine you are developing a Java Spring Boot application that stores customer information in Amazon S3 and Amazon DynamoDB.
+
+You need to protect sensitive information.
+
+Your application can use KMS to manage encryption keys without implementing its own key-management infrastructure.
+
+### 2.4.2 Understanding KMS Keys
+
+A KMS key is a logical representation of a cryptographic key managed by AWS KMS.
+
+There are different key types depending on who creates and manages them.
+
+**AWS owned keys**
+
+These keys are owned and managed by AWS.
+
+Characteristics:
+- You don't manage the keys.
+- You cannot view or manage their key policies.
+- AWS services use them transparently.
+- No additional KMS key charges.
+
+Example: Some AWS services use AWS-owned keys for transparent encryption.
+
+**AWS managed keys**
+
+These keys are created and managed by AWS on your behalf.
+
+Characteristics:
+- Automatically created when an AWS service first needs them.
+- You cannot modify their key policies.
+- You can view them in your account's KMS console.
+- AWS manages key rotation.
+- No monthly key storage charge, but applicable API request charges may apply.
+
+Example:
+
+<img width="956" height="246" alt="Screenshot from 2026-12-03 07-07-49" src="https://github.com/user-attachments/assets/2317c5da-0316-48da-a58d-eb5b8e10120d" />
+
+**Customer managed keys (CMKs)**
+
+These are keys that you create and manage in AWS KMS.
+
+They provide greater control over encryption and key permissions.
+
+Characteristics:
+- You can define key policies.
+- You can enable or disable keys.
+- You can configure rotation.
+- You can control access through IAM and key policies.
+- You can monitor usage through CloudTrail.
+- They can be symmetric or asymmetric.
+
+### 2.4.3 Symmetric vs Asymmetric Encryption
+
+KMS supports two major cryptographic key categories.
+
+**Symmetric encryption**
+
+Symmetric encryption uses the same cryptographic key to encrypt and decrypt data.
+
+<img width="952" height="273" alt="Screenshot from 2026-12-03 07-09-46" src="https://github.com/user-attachments/assets/01d9144d-3fed-41ac-a2ed-b28c2e570c3a" />
+
+Characteristics:
+- Uses one key for both operations.
+- Efficient for encrypting data.
+- Most common KMS key type.
+- Uses AES-256 for symmetric encryption.
+
+Example: Encrypting customer information stored in DynamoDB or S3.
+
+**Asymmetric encryption**
+
+Asymmetric encryption uses a pair of mathematically related keys:
+- Public key.
+- Private key.
+
+For encryption and decryption:
+- Encrypt using the public key.
+- Decrypt using the private key.
+
+<img width="949" height="211" alt="Screenshot from 2026-12-03 07-10-45" src="https://github.com/user-attachments/assets/952d550f-1edf-4809-bebc-eb27b9dbcf47" />
+
+Asymmetric cryptography can also be used for digital signatures:
+- Private key signs data.
+- Public key verifies the signature.
+
+KMS supports RSA and elliptic-curve key pairs for different cryptographic operations.
 
 ## 2.5 SSH certificates and keys for development purposes
 
 ## 2.6 Encryption beyond account limits
 
 ## 2.7 Enable and disable the toggle switch
-
-
-
 
