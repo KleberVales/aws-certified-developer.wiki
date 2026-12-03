@@ -1636,6 +1636,200 @@ KMS supports RSA and elliptic-curve key pairs for different cryptographic operat
 
 ## 2.5 SSH certificates and keys for development purposes
 
+This skill covers how to generate and use SSH keys and certificates to establish secure connections to development environments, especially Amazon EC2 instances.
+
+### 2.5.1 Understanding SSH
+
+<img width="936" height="155" alt="Screenshot from 2026-12-03 07-23-13" src="https://github.com/user-attachments/assets/036758e1-59b9-4a92-9e44-d9c362881335" />
+
+SSH is commonly used by developers and system administrators to access Linux servers remotely.
+
+For example, imagine you have an Amazon EC2 instance running Ubuntu.
+
+You want to access its terminal from your local computer.
+
+Instead of connecting through an insecure protocol, you use SSH.
+
+```bash
+ssh ubuntu@203.0.113.10
+```
+
+This command attempts to establish a secure connection to the remote server.
+
+**What does SSH provide?**
+- Authentication: verifies the identity of the client and server.
+- Encryption: protects communication from interception.
+- Integrity: protects data against unauthorized modification.
+- Remote access: allows command execution on remote machines.
+
+**SSH in AWS**
+
+A common AWS scenario is connecting to an EC2 Linux instance.
+
+<img width="951" height="353" alt="Screenshot from 2026-12-03 07-24-44" src="https://github.com/user-attachments/assets/ad63d60e-b3ba-46e7-b745-e26633d74f61" />
+
+### 2.5.2 Understanding Public and Private Keys
+
+SSH commonly uses asymmetric cryptography for authentication.
+
+An SSH key pair consists of:
+- Public key: can be shared with the remote server.
+- Private key: must remain secret on your local computer.
+
+The two keys are mathematically related.
+
+**How authentication works**
+
+Imagine you want to connect to an EC2 instance.
+
+1. You generate a public/private key pair.
+2. You configure the public key on the EC2 instance.
+3. You keep the private key on your computer.
+4. During authentication, the SSH client proves possession of the private key.
+5. The server verifies the proof using the corresponding public key.
+6. If authentication succeeds and other access controls allow it, the connection is established.
+
+<img width="951" height="353" alt="Screenshot from 2026-12-03 07-26-20" src="https://github.com/user-attachments/assets/b5284830-1380-40e6-b01e-e533ef5aaaa7" />
+
+Important distinction: The private key is not sent to the server. SSH uses a cryptographic challenge/signature process to prove that the client possesses it.
+
+Also, SSH uses asymmetric cryptography for authentication and key exchange, then typically uses symmetric encryption to protect the actual communication session.
+
+### 2.5.3 Generating SSH Key Pairs
+
+You can generate SSH keys using the ssh-keygen utility.
+
+This tool is available on Linux, macOS, and Windows systems with OpenSSH installed.
+
+**Generate an ED25519 key pair**
+
+Recommended command for modern SSH environments:
+
+```bash
+ssh-keygen -t ed25519 -C "developer@example.com"
+``` 
+
+Explanation:
+
+Parameter | Meaning
+-- | --
+ssh-keygen | Generates SSH keys
+-t | Specifies the key type
+ed25519 | Selects the Ed25519 algorithm
+-C | Adds a comment to identify the key
+
+The command asks where to save the key.
+
+Example:
+
+```text
+Enter file in which to save the key:
+~/.ssh/id_ed25519
+```
+
+It also asks for a passphrase.
+
+A passphrase adds protection to the private key stored on disk.
+
+**Generated files**
+
+After generation, two files are created:
+
+```text
+~/.ssh/
+    id_ed25519
+    id_ed25519.pub
+```
+
+File | Description
+-- | --
+id_ed25519 | Private key
+id_ed25519.pub | Public key
+
+You can share the .pub file with servers and authorized administrators, but never upload or expose the private key.
+
+### 2.5.4 Connecting to Amazon EC2 Using SSH
+
+Amazon EC2 supports SSH authentication through key pairs.
+
+When you create an EC2 key pair through AWS:
+
+1. AWS generates a public/private key pair.
+2. AWS stores the public key.
+3. AWS provides the private key file for you to download.
+4. During instance launch, EC2 places the public key on the Linux instance.
+5. You use the private key to authenticate.
+
+The public key is normally placed in:
+
+```text
+/home/ubuntu/.ssh/authorized_keys
+```
+
+For Amazon Linux, the default location is generally:
+
+```text
+/home/ec2-user/.ssh/authorized_keys
+```
+
+**Creating a key pair through AWS CLI**
+
+```bash
+aws ec2 create-key-pair \
+    --key-name developer-key \
+    --key-type ed25519 \
+    --query 'KeyMaterial' \
+    --output text > developer-key.pem
+```
+
+This command:
+- Creates an EC2 key pair.
+- Stores its public key in EC2.
+- Returns the private key material.
+- Saves the private key locally.
+
+### 2.5.5 Importing Your Own SSH Public Key into AWS
+
+You don't have to generate SSH keys through Amazon EC2.
+
+You can generate your own key pair locally and import its public key into AWS.
+
+For example:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/aws-developer
+```
+
+This generates:
+
+```text
+~/.ssh/aws-developer
+~/.ssh/aws-developer.pub
+```
+
+Import the public key:
+
+```bash
+aws ec2 import-key-pair \
+    --key-name aws-developer \
+    --public-key-material fileb://~/.ssh/aws-developer.pub
+```
+
+### 2.5.6 SSH Certificates
+
+So far, we have studied traditional SSH public-key authentication.
+
+However, there is another approach: SSH certificates.
+
+An SSH certificate is a public key that has been digitally signed by a trusted SSH Certificate Authority (CA).
+
+It contains information such as:
+- Public key.
+- Identity.
+- Authorized user or host.
+- Validity period.
+- Certificate authority signature.
+
 ## 2.6 Encryption beyond account limits
 
 ## 2.7 Enable and disable the toggle switch
