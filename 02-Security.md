@@ -1272,6 +1272,26 @@ For example, when a browser connects to an HTTPS website:
 
 ## 2.2 Certificate management
 
+### 2.2.1 What is a digital certificate?
+
+A digital certificate is an electronic document that establishes the identity of an entity, such as a website, server, application, or organization.
+
+It binds an identity (such as a domain name) to a public key.
+
+Certificates are commonly used with TLS to authenticate servers and establish secure connections.
+
+A certificate typically contains:
+
+| Field                          | Description                                                   |
+| ------------------------------ | ------------------------------------------------------------- |
+| Subject                        | Identity of the certificate owner                             |
+| Public key                     | Public cryptographic key associated with the identity         |
+| Issuer                         | Certificate Authority that issued the certificate             |
+| Validity period                | Start and expiration dates                                    |
+| Serial number                  | Unique certificate identifier                                 |
+| Signature                      | CA's digital signature                                        |
+| Subject Alternative Name (SAN) | Additional DNS names or identities covered by the certificate |
+
 ## 2.3 Differences between client-side encryption and server-side encryption
 
 ## 2.4 Encryption keys for encrypting or decrypting data
