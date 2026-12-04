@@ -2143,7 +2143,330 @@ It can identify data such as:
 
 ## 3.2 Encrypting environment variables containing sensitive data
 
+### 3.2.1 What are environment variables?
+
+Environment variables are key-value pairs used by an application to receive settings without needing to modify its source code.
+
+For example, a Java application might use:
+
+```properties
+DB_HOST=database.example.com
+DB_PORT=5432
+DB_NAME=customers
+DB_USERNAME=app_user
+DB_PASSWORD=MySecretPassword
+```
+
+In Java code, these values ​​can be accessed with:
+
+```java
+String databaseHost = System.getenv("DB_HOST");
+String databasePassword = System.getenv("DB_PASSWORD");
+```
+
+Environment variables are useful for separating configuration from code, but they can contain sensitive information, such as:
+
+- Database passwords.
+- API keys.
+- Authentication tokens.
+- Credentials for external services.
+- Secrets used by applications.
+
+If this information is exposed, an attacker could gain access to protected systems or data.
+
+Therefore, AWS offers mechanisms to protect environment variables using cryptography.
+
+### 3.2.2 Environment Variable Encryption in AWS Lambda
+
+The primary application of this skill in DVA-C02 is AWS Lambda.
+
+Lambda allows you to configure environment variables for a function without modifying its code.
+
+Example:
+
+```text
+Function: customer-service
+
+Environment variables:
+
+DB_HOST = customers-db.example.com
+DB_USERNAME = app_user
+DB_PASSWORD = MySecretPassword
+``` 
+
+AWS Lambda already offers encryption of environment variables at rest using AWS KMS.
+
+This happens automatically, even if you don't configure your own key.
+
+By default, Lambda uses a key managed by AWS, called an AWS managed key.
+
+### 3.2.3 Server-side encryption vs. Client-side encryption
+
+This is one of the most important concepts of this skill.
+
+Lambda offers two mechanisms that can be combined:
+
+- Server-side encryption.
+- Client-side encryption.
+
+#### Server-side encryption (SSE)
+
+The encryption is performed by the AWS service, in this case Lambda, using AWS KMS.
+
+<img width="952" height="368" alt="Screenshot from 2026-12-04 08-42-26" src="https://github.com/user-attachments/assets/dae561ed-450d-4dfc-b22c-18c255f09437" />
+
+Features:
+
+- Lambda automatically encrypts variables.
+- Encryption at rest is always enabled.
+- By default, it uses an AWS managed key.
+- It is possible to configure a customer managed key.
+- The application does not need to implement decryption to use its variables normally.
+
+#### Customer Managed Key (KMS)
+
+A company can choose its own KMS (customer managed key) to protect environmental variables.
+
+Why do this?
+
+- Control the key's lifecycle.
+- Manage its rotation.
+- Audit usage through CloudTrail.
+- Control which users and roles can access the key.
+- Meet organizational security and compliance requirements.
+
+Comparison:
+
+AWS Managed Key | Customer Managed Key
+-- | --
+Managed by AWS | Managed by the customer
+Automatic encryption | Automatic encryption
+Less control over key policies | Control over Key policy
+No charge for using this key | Standard KMS charge
+No additional configuration | Requires appropriate permissions
+
+#### Client-side encryption
+
+Client-side encryption occurs before values ​​are sent to Lambda.
+
+In the context of Lambda, the Console offers encryption helpers for encryption in transit.
+
+In this mechanism:
+
+1. You configure a customer managed key.
+2. You select the encryption in transit option.
+3. You choose which variables you want to encrypt.
+4. The value is encrypted on the client before being sent.
+5. The variable is stored as ciphertext.
+6. Your Lambda function performs decryption during execution.
+
+<img width="961" height="642" alt="Screenshot from 2026-12-04 09-02-59" src="https://github.com/user-attachments/assets/003f1781-ae95-4704-b6fa-ed132a34fa9e" />
+
+### Setting up encryption in Lambda
+
+- Configuration via AWS Console
+   - Access AWS Lambda.
+   - Select your function.
+   - Open Configuration → Environment variables.
+   - Select Edit.
+   - Expand Encryption configuration.
+   - Configure the desired encryption:
+       - Encryption at rest: Choose a customer managed key, if necessary.
+       - Encryption in transit: Enable encryption helpers and select the variables you want to protect.
+   - Copy the suggested IAM policy to the execution role when enabling encryption in transit.
+   - Add the decryption code to the role.
+   - Save the settings.
+
+<img width="932" height="533" alt="Screenshot from 2026-12-04 09-06-21" src="https://github.com/user-attachments/assets/e2d68b30-773b-4f59-8d7a-e8ed8197adb3" />
+
+
 ## 3.3 Secret management services to protect sensitive data
+
+### What is a secret?
+
+A secret is sensitive information that an application needs to access a system, service, or resource.
+
+Common examples include:
+
+Secret | Example
+-- | --
+Database credentials | Database username and password
+API keys | Third-party service API key
+Access tokens | OAuth access token
+Private keys | Private key used for authentication
+Service credentials | Username and password for another application
+
+**Why should secrets not be hardcoded?**
+
+Consider this Java example:
+
+```java
+public class DatabaseConfig {
+
+    private static final String DB_USERNAME = "admin";
+    private static final String DB_PASSWORD = "MyPassword123";
+
+}
+``` 
+
+This creates several security risks:
+- Secrets can be exposed in source code.
+- Git history may preserve credentials even after they are removed from the current version.
+- Developers may unintentionally share secrets through repositories.
+- Changing credentials requires modifying and redeploying application code.
+- Different environments may require different credentials.
+
+Recommended approach: store secrets in a dedicated secret management service and retrieve them securely when the application needs them.
+
+### AWS services for secret management
+
+The most important services to understand are:
+
+<img width="940" height="462" alt="Screenshot from 2026-12-04 09-10-19" src="https://github.com/user-attachments/assets/218f1b4f-cb87-4ee1-9905-9b7ba0fe09f1" />
+
+### AWS Secrets Manager
+
+AWS Secrets Manager is the primary service to recognize when an exam question asks how to securely manage application credentials.
+
+It provides a centralized place to:
+- Store sensitive values.
+- Retrieve secrets programmatically.
+- Encrypt secret values.
+- Rotate credentials automatically.
+- Maintain multiple versions of a secret.
+- Control access using IAM policies and resource-based policies.
+- Audit secret access through AWS CloudTrail.
+
+Typical secrets include database credentials, API keys, OAuth tokens, and application credentials.
+
+**How Secrets Manager works**
+
+Imagine a Spring Boot application running on Amazon EC2 that needs to connect to an Amazon RDS database.
+
+Instead of storing the database password in application.properties, the application retrieves it from Secrets Manager.
+
+<img width="949" height="536" alt="Screenshot from 2026-12-04 09-11-26" src="https://github.com/user-attachments/assets/7b39369a-5ba4-491c-842d-8e187e8fab94" />
+
+The important distinction is that the application does not need to manage the encryption and decryption process itself. Secrets Manager handles that when the application retrieves the secret. Secret values are encrypted at rest using AWS KMS and transmitted securely over TLS.
+
+**Secret structure**
+
+A secret can contain a string or binary value. A common approach is to store database credentials as JSON:
+
+```json
+{
+  "username": "admin",
+  "password": "my-secure-password",
+  "engine": "mysql",
+  "host": "my-database.abc123.us-east-1.rds.amazonaws.com",
+  "port": 3306,
+  "dbname": "sales"
+}
+``` 
+
+The application retrieves the secret and parses the JSON to obtain the credentials.
+
+Important: Secrets Manager encrypts the secret value, but its name, description, tags, and other metadata are not encrypted. Do not put confidential information in those fields.
+
+**Retrieving a secret using the AWS CLI**
+
+The main operation is get-secret-value.
+
+```bash
+aws secretsmanager get-secret-value \
+    --secret-id production/database-credentials \
+    --region us-east-1
+```
+
+Example response:
+
+```json
+{
+  "ARN": "arn:aws:secretsmanager:us-east-1:123456789012:secret:production/database-credentials",
+  "Name": "production/database-credentials",
+  "VersionId": "example-version-id",
+  "SecretString": "{\"username\":\"admin\",\"password\":\"my-secure-password\"}",
+  "VersionStages": [
+    "AWSCURRENT"
+  ]
+}
+``` 
+
+Notice the SecretString field: it contains the secret value returned to the authorized caller.
+
+Other useful commands:
+
+```bash
+# Create a secret
+aws secretsmanager create-secret \
+    --name production/database-credentials \
+    --secret-string '{"username":"admin","password":"my-password"}'
+
+# Update a secret
+aws secretsmanager put-secret-value \
+    --secret-id production/database-credentials \
+    --secret-string '{"username":"admin","password":"new-password"}'
+
+# Describe a secret (metadata)
+aws secretsmanager describe-secret \
+    --secret-id production/database-credentials
+```
+
+The DescribeSecret operation provides metadata; use GetSecretValue to retrieve the actual secret contents.
+
+#### Retrieving a secret using Java (AWS SDK v2)
+
+For a Java backend application, you can use the AWS SDK for Java 2.x.
+
+Maven dependency:
+
+```xml
+<dependency>
+    <groupId>software.amazon.awssdk</groupId>
+    <artifactId>secretsmanager</artifactId>
+</dependency>
+``` 
+
+Java example:
+
+```java
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient;
+import software.amazon.awssdk.services.secretsmanager.model.GetSecretValueRequest;
+
+public class SecretService {
+
+    public String getDatabaseCredentials() {
+
+        try (SecretsManagerClient client =
+                 SecretsManagerClient.builder()
+                     .region(Region.US_EAST_1)
+                     .build()) {
+
+            GetSecretValueRequest request =
+                GetSecretValueRequest.builder()
+                    .secretId("production/database-credentials")
+                    .build();
+
+            return client.getSecretValue(request).secretString();
+        }
+    }
+}
+```
+
+The AWS SDK obtains credentials through the configured AWS credentials provider chain. In production, prefer an IAM role attached to the compute resource rather than embedding AWS access keys in the application.
+
+Required permission:
+
+```json
+{
+  "Effect": "Allow",
+  "Action": [
+    "secretsmanager:GetSecretValue"
+  ],
+  "Resource": "arn:aws:secretsmanager:us-east-1:123456789012:secret:production/database-credentials-*"
+}
+```
 
 ## 3.4 Clean sensitive data
 
