@@ -2682,6 +2682,100 @@ It provides two important capabilities:
 1. **PII detection:** identifies sensitive information and returns its location and entity type.
 2. **PII redaction:** produces a version of the text with detected PII replaced by masking characters.
 
+**Example: Detecting PII**
+
+Input text:
+
+```text
+Customer John Smith lives at 123 Main Street.
+His phone number is 555-123-4567.
+```
+
+Amazon Comprehend can return information identifying the entities:
+
+```json
+{
+  "Entities": [
+    {
+      "Type": "NAME",
+      "BeginOffset": 9,
+      "EndOffset": 19
+    },
+    {
+      "Type": "ADDRESS",
+      "BeginOffset": 30,
+      "EndOffset": 45
+    },
+    {
+      "Type": "PHONE",
+      "BeginOffset": 68,
+      "EndOffset": 80
+    }
+  ]
+}
+``` 
+
+The offsets identify where each detected entity appears in the original text.
+
+**Example: Redacting PII**
+
+Original text:
+
+```text
+Customer John Smith lives at 123 Main Street.
+His phone number is 555-123-4567.
+```
+
+Redacted text:
+
+```text
+Customer **** **** lives at ******** ********.
+His phone number is ************.
+``` 
+
+### Clean sensitive information from application logs
+
+Logs are a common source of accidental data exposure.
+
+For example, an application might log an entire HTTP request:
+
+```text
+POST /api/login
+username=john@example.com
+password=MySecretPassword123
+``` 
+
+Even if the database is secure, the password may now be exposed in the logging system.
+
+**Amazon CloudWatch Logs data protection**
+
+<img width="900" height="131" alt="Screenshot from 2026-12-04 09-46-51" src="https://github.com/user-attachments/assets/61f9e8de-7d73-41a3-8413-12236bd8aad4" />
+
+CloudWatch Logs data protection policies can:
+- Detect sensitive data in incoming log events.
+- Use managed data identifiers for common sensitive data types.
+- Use custom data identifiers for organization-specific patterns.
+- Audit log events containing sensitive information.
+- Mask detected information when users view or access log data through supported CloudWatch Logs interfaces.
+
+Examples of detectable information include:
+- Credit card numbers.
+- Social Security numbers.
+- AWS secret access keys.
+- Private keys.
+- Certain health-related identifiers.
+
+**How it works**
+
+<img width="955" height="481" alt="Screenshot from 2026-12-04 09-47-48" src="https://github.com/user-attachments/assets/571d2331-ad1f-43b7-9b5a-2adadfb74d69" />
+
+### Recommended data-cleaning workflow
+
+A secure application should consider sensitive data throughout its lifecycle.
+
+<img width="943" height="585" alt="Screenshot from 2026-12-04 09-50-45" src="https://github.com/user-attachments/assets/d9f5959c-dac2-44e0-8091-db24084c4d86" />
+
+
 ## 3.5 Application-level data cleansing and masking
 
 ## 3.6 Data access patterns for multi-tenant applications
