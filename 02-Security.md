@@ -2468,6 +2468,144 @@ Required permission:
 }
 ```
 
+The AWS SDK obtains credentials through the configured AWS credentials provider chain. In production, prefer an IAM role attached to the compute resource rather than embedding AWS access keys in the application.
+
+Required permission:
+
+```json
+{
+  "Effect": "Allow",
+  "Action": [
+    "secretsmanager:GetSecretValue"
+  ],
+  "Resource": "arn:aws:secretsmanager:us-east-1:123456789012:secret:production/database-credentials-*"
+}
+```
+
+If the secret uses a customer-managed KMS key, the caller also needs permission to use that key for decryption (kms:Decrypt), subject to the KMS key policy.
+
+**Automatic secret rotation**
+
+One of the most important Secrets Manager features for the exam is automatic rotation.
+
+Rotation means periodically replacing a secret, such as a database password, with a new value.
+
+Why is this important?
+- Reduces the lifetime of exposed credentials.
+- Limits the impact of compromised passwords.
+- Avoids manually changing credentials.
+- Helps maintain secure database access.
+
+Secrets Manager can use AWS Lambda to perform rotation. For supported AWS-managed resources, managed rotation options are also available.
+
+<img width="988" height="374" alt="Screenshot from 2026-12-04 09-27-17" src="https://github.com/user-attachments/assets/95c5247a-ca4a-4415-84e1-b5392cef558a" />
+
+This is the standard four-step Lambda rotation process.
+
+**Secret version stages**
+
+Secrets Manager maintains versions of a secret using staging labels.
+
+Label | Meaning
+-- | --
+AWSCURRENT | Current version used by applications by default
+AWSPREVIOUS | Previous version, useful for rollback
+AWSPENDING | New version being prepared during rotation
+
+Example:
+
+<img width="959" height="470" alt="Screenshot from 2026-12-04 09-28-48" src="https://github.com/user-attachments/assets/12cb714a-946d-4c9a-8d16-399ae3257f77" />
+
+Applications normally retrieve AWSCURRENT unless they explicitly request another version.
+
+Exam tip: If a question asks which label identifies the secret version currently used by applications, the answer is AWSCURRENT.
+
+### AWS Systems Manager Parameter Store
+
+Parameter Store is another AWS service that can store sensitive information, but its primary purpose is broader: storing and managing application configuration data.
+
+Examples:
+- Database connection URLs.
+- Application configuration values.
+- Environment-specific settings.
+- API endpoints.
+- Feature configuration.
+- Sensitive configuration values such as passwords and tokens.
+
+**Parameter types**
+
+Parameter Store has three main parameter types:
+
+Type | Description | Example
+-- | -- | --
+String | Plain-text configuration value | APP_ENV=production
+StringList | Comma-separated string values | dev,test,prod
+SecureString | Value encrypted using AWS KMS | Database password
+
+For sensitive information, use SecureString. Never store secrets in String or StringList parameters.
+
+**SecureString and AWS KMS**
+
+When you create a SecureString parameter, Parameter Store uses AWS KMS to encrypt its value.
+
+You can use:
+- AWS managed key: alias/aws/ssm.
+- Customer managed key: a KMS key that you control.
+
+Example:
+
+```bash
+aws ssm put-parameter \
+    --name "/production/database/password" \
+    --value "my-secure-password" \
+    --type SecureString
+```
+
+To retrieve the encrypted parameter and request decryption:
+
+```bash
+aws ssm get-parameter \
+    --name "/production/database/password" \
+    --with-decryption
+```
+
+Without --with-decryption, the returned value remains encrypted.
+
+With --with-decryption, Parameter Store calls AWS KMS to decrypt the value before returning it.
+
+**Parameter hierarchy**
+
+Parameter Store supports hierarchical names, allowing you to organize configuration by application and environment.
+
+Example:
+
+```text
+/myapp/dev/database/username
+/myapp/dev/database/password
+
+/myapp/staging/database/username
+/myapp/staging/database/password
+
+/myapp/prod/database/username
+/myapp/prod/database/password
+```
+
+This makes it easier to organize and retrieve configuration values by environment.
+
+**Parameter Store tiers**
+
+Parameter Store offers Standard and Advanced tiers.
+
+Feature | Standard | Advanced
+-- | -- | --
+Maximum value size | 4 KB | 8 KB
+Maximum parameters per account and Region | 10,000 | 100,000
+Parameter policies | No | Yes
+Cross-account sharing | No | Yes
+Cost | Free | Billed
+
+These limits and features are useful when a question describes larger configuration values, parameter policies, or sharing across AWS accounts.
+
 ## 3.4 Clean sensitive data
 
 ## 3.5 Application-level data cleansing and masking
