@@ -2608,6 +2608,80 @@ These limits and features are useful when a question describes larger configurat
 
 ## 3.4 Clean sensitive data
 
+### What does it mean to clean sensitive data?
+
+Cleaning sensitive data means identifying and removing sensitive information that should not be present in a particular place or should no longer be retained.
+
+Consider a Java application that processes customer registrations:
+
+```json
+{
+  "customerId": 1001,
+  "name": "John Smith",
+  "email": "john@example.com",
+  "cpf": "12345678900",
+  "creditCard": "4111111111111111"
+}
+```
+
+The application needs some of this information to process a transaction. However, it does not need to keep every field in every location.
+
+For example:
+- The database may need the customer's email.
+- An application log may only need the customer ID and operation status.
+- A temporary processing file may need to be deleted after processing.
+- An exported report may need personal identifiers removed before sharing.
+
+**Why clean sensitive data?**
+
+Risk | Explanation
+-- | --
+Data exposure | Sensitive information may become accessible to unauthorized people.
+Excessive retention | Keeping unnecessary information increases the impact of a breach.
+Log leakage | Application logs may unintentionally contain passwords, tokens, or personal information.
+Compliance issues | Organizations may have legal or contractual data retention and deletion requirements.
+Unnecessary storage | Temporary and obsolete data can remain stored indefinitely.
+
+**Data minimization**
+
+A fundamental security principle is data minimization:
+
+> Collect, process, and retain only the sensitive information that is necessary for a legitimate business purpose.
+
+For example, an application should not log a complete credit card number just to identify a failed payment.
+
+Instead of:
+
+```java
+logger.info("Payment failed for card: {}", creditCard);
+```
+Prefer:
+```java
+logger.info("Payment failed for customer: {}", customerId);
+```
+
+The second example provides useful operational information without exposing the card number.
+
+This is an application design practice, not a specific AWS service.
+
+### Identify sensitive information in text: Amazon Comprehend
+
+<img width="900" height="131" alt="Screenshot from 2026-12-04 09-41-00" src="https://github.com/user-attachments/assets/6b25ae22-64d0-410d-ab68-28853c39d526" />
+
+Amazon Comprehend can analyze text to identify sensitive entities such as:
+
+- Names.
+- Addresses.
+- Phone numbers.
+- Email addresses.
+- Credit and debit card numbers.
+- Bank account information.
+- Other supported personal identifiers.
+
+It provides two important capabilities:
+1. **PII detection:** identifies sensitive information and returns its location and entity type.
+2. **PII redaction:** produces a version of the text with detected PII replaced by masking characters.
+
 ## 3.5 Application-level data cleansing and masking
 
 ## 3.6 Data access patterns for multi-tenant applications
