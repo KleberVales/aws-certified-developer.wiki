@@ -2778,6 +2778,213 @@ A secure application should consider sensitive data throughout its lifecycle.
 
 ## 3.5 Application-level data cleansing and masking
 
+### Introduction
+
+Application-level data cleansing and masking refers to techniques used by applications to protect sensitive information by removing, modifying, anonymizing, or hiding data before it is stored, processed, logged, or displayed.
+
+### Data Cleansing (Data Sanitization)
+
+Data cleansing involves identifying and removing sensitive or unnecessary information from application data.
+
+It can happen before data is:
+- Persisted in a database.
+- Written to application logs.
+- Returned through an API.
+- Sent to external services.
+- Included in error messages.
+
+**Examples**
+
+Example 1 – Removing sensitive information from logs
+
+An application receives a request containing:
+
+```json
+{
+  "username": "john",
+  "password": "MySecret123",
+  "email": "john@example.com"
+}
+``` 
+
+An unsafe implementation logs the entire request:
+
+```java
+logger.info("Request received: {}", request);
+```
+
+This exposes the password in application logs.
+
+A safer implementation:
+
+```java
+logger.info("Request received for user: {}", request.getUsername());
+```
+
+The application logs only the information required for troubleshooting.
+
+**Example 2 – Removing unnecessary personal information**
+
+An application receives customer information but only needs the customer's ID and email for a particular operation.
+
+Instead of storing the entire object, it processes only the required fields.
+
+This follows the principle of data minimization.
+
+- Important techniques
+
+Technique | Description
+-- | --
+Input validation | Reject invalid or unexpected input.
+Input sanitization | Remove or neutralize unwanted content.
+Data minimization | Collect and retain only necessary information.
+Log sanitization | Prevent sensitive values from entering logs.
+Output sanitization | Prevent unsafe or sensitive content from being returned.
+
+Exam tip: Validation and sanitization are different.
+- Validation determines whether input meets expected rules.
+- Sanitization modifies or removes unwanted content.
+
+For example, validation may reject an invalid email address, while sanitization may remove a password from a log message.
+
+### Data Masking
+
+Data masking hides sensitive information by replacing some or all of its original characters.
+
+Unlike encryption, masking is generally designed to prevent the viewer from seeing the original value.
+
+**Common masking techniques**
+
+A. Partial masking
+
+Only part of the original value is visible.
+
+Example:
+
+```text
+Original: 1234 5678 9012 3456
+Masked:   **** **** **** 3456
+```
+
+Use cases:
+- Credit card information.
+- Phone numbers.
+- Account numbers.
+
+B. Full masking
+
+The entire sensitive value is replaced.
+
+```text
+Original: john@example.com
+Masked:   ******************
+```
+
+C. Character substitution
+
+Some characters are replaced with a predefined character.
+
+```text
+Original: 98765432100
+Masked:   *******2100
+```
+
+D. Tokenization
+
+A sensitive value is replaced with a token that references the original data stored securely elsewhere.
+
+```text
+Original: 1234 5678 9012 3456
+Token:    TOK_ABC123
+```
+
+The application uses the token instead of exposing the original value.
+
+Tokenization is different from ordinary masking because the original value can potentially be retrieved through a secure tokenization system.
+
+### Masking vs. Encryption vs. Hashing
+
+This distinction is particularly important for security-related exam questions.
+
+Technique | Reversible? | Purpose
+-- | -- | --
+Masking | Usually no, from the masked output alone | Hide sensitive information.
+Encryption | Yes, with the appropriate key | Protect confidentiality.
+Hashing | Designed to be one-way | Verify data integrity or compare values.
+Tokenization | Through a secure token mapping | Replace sensitive values with tokens.
+
+Example:
+
+Suppose an application stores a customer's credit card number.
+- Masking: **** **** **** 1234
+- Encryption: Original value encrypted using a cryptographic key.
+- Hashing: A hash digest representing the original value.
+- Tokenization: TOK_ABC123, mapped to the original value in a secure system.
+
+**Important exam distinction:**
+
+Masking does not provide the same security guarantees as encryption. If the original data must be securely stored and retrieved, use encryption rather than relying on masking.
+
+### Application-Level Data Masking in Java
+
+As a Java/Spring developer, you can implement masking directly in the application layer.
+
+#### Masking sensitive information before returning API responses
+
+Suppose a customer entity contains:
+
+```java
+public class Customer {
+
+    private Long id;
+    private String name;
+    private String email;
+    private String cpf;
+    private String creditCard;
+}
+```
+
+The application should not expose all sensitive information through its REST API.
+
+A masking method:
+
+```java
+public class DataMasking {
+
+    public static String maskCpf(String cpf) {
+        if (cpf == null || cpf.length() != 11) {
+            return null;
+        }
+
+        return "***.***.***-" + cpf.substring(9);
+    }
+
+    public static String maskEmail(String email) {
+        if (email == null || !email.contains("@")) {
+            return null;
+        }
+
+        String[] parts = email.split("@", 2);
+
+        return parts[0].charAt(0) + "***@" + parts[1];
+    }
+}
+```
+
+Example:
+
+```java
+String cpf = DataMasking.maskCpf("12345678900");
+// ***.***.***-00
+
+String email = DataMasking.maskEmail("john@example.com");
+// j***@example.com
+```
+
+The application can use these methods when building a response DTO.
+
+Important: Masking should preferably happen in the presentation or application layer, before sensitive data reaches an external consumer.
+
 ## 3.6 Data access patterns for multi-tenant applications
 
 
