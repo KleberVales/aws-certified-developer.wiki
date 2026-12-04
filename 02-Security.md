@@ -2608,7 +2608,7 @@ These limits and features are useful when a question describes larger configurat
 
 ## 3.4 Clean sensitive data
 
-### What does it mean to clean sensitive data?
+### 3.4.1 What does it mean to clean sensitive data?
 
 Cleaning sensitive data means identifying and removing sensitive information that should not be present in a particular place or should no longer be retained.
 
@@ -2664,7 +2664,7 @@ The second example provides useful operational information without exposing the 
 
 This is an application design practice, not a specific AWS service.
 
-### Identify sensitive information in text: Amazon Comprehend
+### 3.4.2 Identify sensitive information in text: Amazon Comprehend
 
 <img width="900" height="131" alt="Screenshot from 2026-12-04 09-41-00" src="https://github.com/user-attachments/assets/6b25ae22-64d0-410d-ab68-28853c39d526" />
 
@@ -2733,7 +2733,7 @@ Customer **** **** lives at ******** ********.
 His phone number is ************.
 ``` 
 
-### Clean sensitive information from application logs
+### 3.4.3 Clean sensitive information from application logs
 
 Logs are a common source of accidental data exposure.
 
@@ -2769,7 +2769,7 @@ Examples of detectable information include:
 
 <img width="955" height="481" alt="Screenshot from 2026-12-04 09-47-48" src="https://github.com/user-attachments/assets/571d2331-ad1f-43b7-9b5a-2adadfb74d69" />
 
-### Recommended data-cleaning workflow
+### 3.4.4 Recommended data-cleaning workflow
 
 A secure application should consider sensitive data throughout its lifecycle.
 
