@@ -42,7 +42,7 @@
 
 ## 1.1 Use an identity provider to implement federated access
 
-### **1. What is Federated Access?**
+### 1.1.1 What is Federated Access?
 
 **Federated access (acesso federado)** is a mechanism that allows users to authenticate through an external Identity Provider (IdP) and access AWS resources without having to create and manage a separate IAM user for each person.
 
@@ -67,7 +67,7 @@ The process works like this:
 
 **The main idea:** Authentication is delegated to an Identity Provider, while AWS IAM controls what the authenticated identity can access.
 
-#### **1.1 Authentication vs. Authorization**
+#### Authentication vs. Authorization
 
 These two concepts are fundamental to understanding federated access.
 
@@ -78,7 +78,7 @@ These two concepts are fundamental to understanding federated access.
 
 An IdP primarily handles authentication. AWS IAM policies and roles determine permissions in AWS.
 
-### **2. Identity Provider (IdP)**
+### 1.1.2 Identity Provider (IdP)
 
 An **Identity Provider (IdP)** is a system responsible for managing identities and authenticating users.
 
@@ -88,7 +88,7 @@ Examples of Identity Providers:
 
 <img width="982" height="422" alt="Screenshot from 2026-11-29 18-00-50" src="https://github.com/user-attachments/assets/0bc92049-8eea-496f-8498-5e8c43282ce7" />
 
-#### **2.1 Important federation protocols**
+#### Important federation protocols
 
 AWS uses two important protocols to establish trust with external identity providers.
 
@@ -119,11 +119,11 @@ AWS uses two important protocols to establish trust with external identity provi
 
 For the AWS exam, remember that both SAML and OIDC can be used for federated access.
 
-### **3. AWS services used for federated access**
+### 1.1.3 AWS services used for federated access
 
 There are three important AWS solutions to understand.
 
-#### **3.1 IAM Identity Center**
+#### IAM Identity Center
 
 <img width="589" height="97" alt="Screenshot from 2026-11-29 18-03-14" src="https://github.com/user-attachments/assets/f7c7240b-2437-46be-a997-80c50037b956" />
 
@@ -161,7 +161,7 @@ Example:
 
 **When to use it:** When you need to manage human access across multiple AWS accounts.
 
-#### **3.2 Amazon Cognito**
+#### Amazon Cognito
 
 <img width="589" height="97" alt="Screenshot from 2026-11-29 18-04-11" src="https://github.com/user-attachments/assets/2ae8097a-3804-461e-afed-7b73d0087e07" />
 
@@ -211,7 +211,7 @@ Examples:
 - Access specific DynamoDB resources.
 - Call API Gateway endpoints using IAM authentication.
 
-### **4. AWS IAM federation with external identity providers**
+### 1.1.4 AWS IAM federation with external identity providers**
 
 You can also configure federation directly between AWS IAM and an external IdP.
 
@@ -243,7 +243,7 @@ The configuration involves:
 
 The role provides temporary credentials instead of requiring permanent AWS access keys.
 
-#### **4.1 AWS Security Token Service (STS)**
+#### AWS Security Token Service (STS)
 
 <img width="589" height="97" alt="Screenshot from 2026-11-29 18-12-54" src="https://github.com/user-attachments/assets/9ade683d-02ae-4f67-b4a5-c31c9346b4c0" />
 
@@ -273,7 +273,7 @@ If it mentions SAML federation, remember `AssumeRoleWithSAML`.
 
 ## 1.2 Protect applications using bearer tokens
 
-### **1.2.1 What is a Bearer Token?**
+### 1.2.1 What is a Bearer Token?
 
 A **Bearer Token** is a security credential that grants access to a protected resource to whoever possesses the token.
 
@@ -308,7 +308,7 @@ Authorization: Bearer <access_token>
 
 The `Authorization` header communicates the authentication credential to the API.
 
-#### **Why use Bearer Tokens?**
+#### Why use Bearer Tokens?
 
 Bearer tokens are commonly used because they:
 
@@ -320,7 +320,7 @@ Bearer tokens are commonly used because they:
 
 **Important:** A bearer token is sensitive. Anyone who obtains a valid token may be able to use it until it expires or is otherwise invalidated.
 
-### **1.2.2 OAuth 2.0 and Bearer Tokens**
+### 1.2.2 OAuth 2.0 and Bearer Tokens
 
 To understand bearer tokens, you need to understand OAuth 2.0.
 
@@ -371,7 +371,7 @@ For AWS applications, Amazon Cognito supports both OAuth 2.0 and OpenID Connect.
 
 **Exam tip:** OAuth 2.0 is primarily about authorization, while OIDC adds an authentication layer.
 
-### **1.2.3 Types of tokens in Amazon Cognito**
+### 1.2.3 Types of tokens in Amazon Cognito
 
 When a user successfully authenticates with a Cognito User Pool, Cognito can issue three types of tokens.
 
@@ -391,21 +391,21 @@ Use an access token to authorize API operations. Do not confuse the ID token wit
 
 Cognito access tokens can contain OAuth scopes and user group information.
 
-### **1.2.4 Understanding JWT (JSON Web Token)**
+### 1.2.4 Understanding JWT (JSON Web Token)
 
 Amazon Cognito commonly uses JWTs to represent authenticated sessions.
 
 A JWT is a compact token format containing three parts:
 
-1. Header
-2. Payload
-3. Signature
+- Header
+- Payload
+- Signature
 
 The three parts are separated by dots (`.`).
 
 <img width="949" height="393" alt="Screenshot from 2026-11-30 07-35-34" src="https://github.com/user-attachments/assets/f07112ff-33bc-4c73-9feb-a338a9202584" />
 
-#### **Header**
+#### Header
 
 The header contains metadata about the token.
 
@@ -423,7 +423,7 @@ Example:
 - `kid`: Identifier of the public key used to verify the signature.
 - `typ`: Token type.
 
-#### **Payload**
+#### Payload
 
 The payload contains claims (information about the token and its subject).
 
@@ -459,7 +459,7 @@ Important claims:
 
 Never put passwords, secrets or sensitive information in JWT claims.
 
-#### **Signature**
+#### Signature
 
 The signature protects the token against unauthorized modification.
 
@@ -473,13 +473,13 @@ This means the API does not need the private signing key.
 
 <img width="945" height="532" alt="Screenshot from 2026-11-30 07-37-38" src="https://github.com/user-attachments/assets/2d26d082-23fd-415a-8118-9ea28f13613c" />
 
-### **1.2.5 API Gateway and JWT Authorizers**
+### 1.2.5 API Gateway and JWT Authorizers
 
 AWS API Gateway can validate JWTs automatically, reducing the amount of authentication code you need to write.
 
 There are two relevant configurations:
 
-#### **A. Cognito User Pool Authorizer — REST API**
+#### A. Cognito User Pool Authorizer — REST API
 
 You can configure an API Gateway REST API to use a Cognito User Pool authorizer.
 
@@ -495,7 +495,7 @@ When a client calls the API, API Gateway validates the supplied Cognito token.
 
 If the token is missing or invalid, the request is rejected.
 
-#### **B. JWT Authorizer — HTTP API**
+#### B. JWT Authorizer — HTTP API
 
 API Gateway HTTP APIs support JWT authorizers.
 
@@ -540,7 +540,7 @@ For the exam, remember that HTTP APIs support native JWT authorizers, while REST
 
 ## 1.3 Configure programmatic access to AWS
 
-### **1.3.1 What is Programmatic Access?**
+### 1.3.1 What is Programmatic Access?
 
 **Programmatic access** allows applications, scripts, command-line tools, and automated services to interact with AWS resources through APIs, without requiring a human to manually log in through the AWS Management Console.
 
@@ -562,13 +562,13 @@ The fundamental idea:
 
 <img width="954" height="501" alt="Screenshot from 2026-11-30 07-50-56" src="https://github.com/user-attachments/assets/7fd4992e-f9d2-4e65-b430-b561ac7e7010" />
 
-### **1.3.2 Authentication for Programmatic Access**
+### 1.3.2 Authentication for Programmatic Access
 
 To interact with AWS programmatically, you need credentials that establish your identity.
 
 There are two major categories of AWS credentials.
 
-#### **Long-term credentials**
+#### Long-term credentials
 
 Long-term credentials are credentials that remain valid until they are rotated, deactivated, or deleted.
 
@@ -599,7 +599,7 @@ These credentials can be used by:
 
 Long-term access keys should be avoided whenever temporary credentials are available.
 
-#### **Temporary credentials**
+#### Temporary credentials
 
 Temporary credentials are issued for a limited period and automatically expire.
 
@@ -641,7 +641,7 @@ Examples of use:
 
 **Exam tip:** If a question asks for the most secure way to provide AWS access to an application running on an AWS service, think about IAM roles and temporary credentials rather than hardcoded IAM user access keys.
 
-### **1.3.3 AWS CLI — Configuring Programmatic Access**
+### 1.3.3 AWS CLI — Configuring Programmatic Access
 
 The **AWS Command Line Interface (AWS CLI)** is a tool that allows you to interact with AWS services through terminal commands.
 
@@ -653,7 +653,7 @@ It is commonly used for:
 - Configuring credentials.
 - Executing deployment scripts.
 
-#### **Configure credentials using AWS CLI**
+#### Configure credentials using AWS CLI
 
 The traditional configuration command is:
 
@@ -716,7 +716,7 @@ Important differences:
 
 These files can be shared by AWS CLI and AWS SDKs.
 
-#### **Configure multiple profiles**
+#### Configure multiple profiles
 
 You can configure multiple AWS accounts or identities using named profiles.
 
@@ -773,7 +773,7 @@ export AWS_PROFILE=development
 
 Now AWS CLI and supported SDK configuration will use that profile when applicable.
 
-#### **Verify your credentials**
+#### Verify your credentials
 
 Use:
 
@@ -834,7 +834,7 @@ Recommended
 
 For human developers accessing AWS accounts, prefer IAM Identity Center and temporary credentials over permanent IAM user access keys.
 
-### **1.3.4 Environment Variables**
+### 1.3.4 Environment Variables
 
 Applications can obtain AWS credentials from environment variables.
 
@@ -868,7 +868,7 @@ export AWS_SESSION_TOKEN="temporarySessionToken"
 
 Environment variables are a credential delivery mechanism, not automatically a secure secret-management solution. Protect them from exposure through logs, process inspection, deployment configuration and debugging tools.
 
-### **1.3.5 Default Credentials Provider Chain**
+### 1.3.5 Default Credentials Provider Chain
 
 This is one of the most important concepts for AWS SDK development.
 
@@ -884,7 +884,7 @@ The SDK stops searching when it finds a provider that successfully supplies the 
 
 If no provider succeeds, the SDK throws a credentials-related exception.
 
-#### **Why is this important?**
+#### Why is this important?
 
 Imagine you deploy a Java application to an EC2 instance.
 
@@ -904,7 +904,7 @@ The SDK handles credential discovery and refresh through its provider.
 
 This is one of the main reasons AWS recommends IAM roles for workloads.
 
-### **1.3.6 IAM Roles for Applications Running on AWS**
+### 1.3.6 IAM Roles for Applications Running on AWS
 
 When an application runs inside AWS, the recommended approach is to associate an IAM role with the compute service.
 
@@ -920,7 +920,7 @@ Different AWS services provide credentials through different mechanisms.
 | Amazon EKS    | IRSA or EKS Pod Identity |
 | AWS CodeBuild | Service Role             |
 
-#### **EC2 — Instance Profile**
+#### EC2 — Instance Profile
 
 An EC2 instance can be associated with an IAM role through an instance profile.
 
@@ -934,7 +934,7 @@ The SDK obtains temporary credentials through IMDS.
 
 ## 1.4 Make authenticated calls to AWS services
 
-### **1.4.1 What are Authenticated Calls to AWS Services?**
+### 1.4.1 What are Authenticated Calls to AWS Services?
 
 When an application communicates with an AWS service, it must prove its identity and demonstrate that it has permission to perform the requested operation.
 
@@ -968,7 +968,7 @@ If authentication and authorization succeed, S3 processes the request.
 
 ## 1.5 Assume an IAM profile
 
-### **1.5.1 Overview**
+### 1.5.1 Overview
 
 In AWS, applications and users can obtain temporary permissions by assuming an **IAM role**. This is commonly done through the AWS Security Token Service (AWS STS).
 
