@@ -37,4 +37,25 @@
 ## 4.10 Existing runtime configurations to create dynamic deployments
 ## 4.11 Configure deployment strategies for application releases
 
+---
+
+.\
+.\
+.\
+.\
+.
+
+---
+
+# 1. Prepare application artifacts for deployment on AWS
+
+## 1.1 Manage code module dependencies
+
+## 1.2 Organize files and a directory structure for application deployment
+
+## 1.3 Code repositories in deployment environments
+
+## 1.4 Application requirements for resources
+
+## 1.5 Application configurations for specific environments
 
