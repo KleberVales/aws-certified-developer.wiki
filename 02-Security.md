@@ -2987,4 +2987,281 @@ Important: Masking should preferably happen in the presentation or application l
 
 ## 3.6 Data access patterns for multi-tenant applications
 
+### 3.6.1 Introduction
+
+Multi-tenancy is a software architecture in which a single application serves multiple customers, organizations, or groups of users, called tenants.
+
+Each tenant shares the same application infrastructure, but its data must remain isolated from other tenants.
+
+For example, consider a SaaS (Software as a Service) application used by three companies:
+- Company A
+- Company B
+- Company C
+
+All companies use the same application, but each company must access only its own data.
+
+<img width="958" height="322" alt="Screenshot from 2026-12-04 11-01-51" src="https://github.com/user-attachments/assets/403d801a-110c-4b98-8405-7b180c99457e" />
+
+The main security challenge is ensuring that one tenant cannot access another tenant's data, even though they share application resources.
+
+This topic involves:
+- Tenant identification.
+- Data isolation.
+- Access control.
+- Database partitioning.
+- Secure data access patterns.
+- AWS services supporting multi-tenant architectures.
+
+### 3.6.2 What Is a Tenant?
+
+A tenant represents an individual customer or organization using a shared application.
+
+For example, in a business management SaaS:
+
+Tenant ID | Organization | Users
+-- | -- | --
+tenant-001 | Company A | Alice, John
+tenant-002 | Company B | Peter, Mary
+tenant-003 | Company C | Robert, Anna
+
+Every user belongs to a tenant.
+
+The application must identify the tenant associated with each authenticated user and restrict access accordingly.
+
+**Tenant identification**
+
+A typical application workflow:
+
+1. The user authenticates.
+2. The application identifies the user's tenant.
+3. The application establishes the tenant context.
+4. Database queries are restricted to that tenant.
+5. The application returns only authorized data.
+
+For example, a JWT (JSON Web Token) may contain:
+
+```json
+{
+  "sub": "user-123",
+  "tenant_id": "tenant-001",
+  "role": "ADMIN"
+}
+```
+
+The application can use the tenant_id claim to determine which tenant's data the user can access.
+
+Important: Never trust a tenant ID supplied directly by the client without validating it against the authenticated user's permissions.
+
+A malicious user could otherwise change tenant_id in an HTTP request and attempt to access another organization's data.
+
+### 3.6.3 Multi-Tenant Data Isolation Models
+
+There are three common database isolation models.
+
+**Model 1 – Separate Database per Tenant**
+
+Each tenant has its own database.
+
+<img width="951" height="194" alt="Screenshot from 2026-12-04 11-04-23" src="https://github.com/user-attachments/assets/c7dc4687-81ce-4f95-89ff-0fa7e4197004" />
+
+Each tenant has an independent database.
+
+Advantages:
+- Strong data isolation.
+- Independent database configurations.
+- Easier tenant-specific backups and recovery.
+- Individual performance and resource management.
+
+Disadvantages:
+- Higher infrastructure costs.
+- More complex database management.
+- More difficult scaling when tenant numbers increase.
+
+Example: Amazon RDS with separate databases or database instances for different tenants.
+
+**Model 2 – Separate Schema per Tenant**
+
+All tenants share the same database instance, but each tenant has its own database schema.
+
+A schema is a logical container for database objects such as tables, views, and indexes.
+
+<img width="948" height="295" alt="Screenshot from 2026-12-04 11-06-10" src="https://github.com/user-attachments/assets/50dbf688-175f-4458-bef2-fcdf9f3309c7" />
+
+For example, in PostgreSQL:
+
+```sql
+CREATE SCHEMA tenant_a;
+CREATE SCHEMA tenant_b;
+CREATE SCHEMA tenant_c;
+```
+
+Each schema contains its own tables.
+
+Advantages:
+- Better isolation than sharing the same tables.
+- Lower infrastructure costs than separate databases.
+- Easier organization of tenant-specific database objects.
+
+Disadvantages:
+- Schema management becomes complex with many tenants.
+- Database migrations must account for multiple schemas.
+- A misconfigured query or database permission can expose data.
+
+**Model 3 – Shared Database and Shared Tables**
+
+All tenants share the same database and tables.
+
+Each record contains a tenant_id column identifying its owner.
+
+tenant_id | customer
+-- | --
+tenant-001 | Alice
+tenant-001 | John
+tenant-002 | Peter
+tenant-002 | Mary
+tenant-003 | Robert
+
+Every query must filter data using the tenant identifier.
+
+Example:
+
+```sql
+SELECT *
+FROM customers
+WHERE tenant_id = 'tenant-001';
+```
+
+Advantages:
+- Lower infrastructure costs.
+- Efficient resource utilization.
+- Easier to scale for a large number of tenants.
+- Simpler centralized database management.
+
+Disadvantages:
+- Greater risk of accidental data leakage.
+- Queries must consistently enforce tenant isolation.
+- Noisy-neighbor problems may occur when one tenant consumes excessive resources.
+
+Noisy neighbor: A tenant consumes disproportionate shared resources, negatively affecting other tenants.
+
+### 3.6.4 AWS Data Access Patterns for Multi-Tenant Applications
+
+AWS provides several services that can support multi-tenant data isolation.
+
+The most important for this topic are Amazon DynamoDB, Amazon S3, Amazon RDS, IAM, and Amazon Cognito.
+
+**Amazon DynamoDB – Tenant-Based Partitioning**
+
+DynamoDB is a fully managed NoSQL database that supports key-value and document data models.
+
+In a multi-tenant application, one common approach is to include the tenant identifier in the partition key.
+
+Example:
+
+PK (Partition Key) | SK (Sort Key) | Data
+-- | -- | --
+TENANT#001 | CUSTOMER#101 | Alice
+TENANT#001 | CUSTOMER#102 | John
+TENANT#002 | CUSTOMER#201 | Peter
+TENANT#002 | CUSTOMER#202 | Mary
+
+Here:
+- PK identifies the tenant.
+- SK identifies an individual record.
+- Records belonging to the same tenant share a partition key.
+
+Example DynamoDB item:
+
+```json
+{
+  "PK": "TENANT#001",
+  "SK": "CUSTOMER#101",
+  "name": "Alice",
+  "email": "alice@example.com"
+}
+``` 
+
+To retrieve customers belonging to Tenant 001:
+
+```java
+QueryRequest request = QueryRequest.builder()
+    .tableName("Customers")
+    .keyConditionExpression("PK = :tenant")
+    .expressionAttributeValues(Map.of(
+        ":tenant", AttributeValue.builder()
+            .s("TENANT#001")
+            .build()
+    ))
+    .build();
+```
+
+The application retrieves records associated with the specified tenant.
+
+Benefits:
+- Efficient tenant-specific queries.
+- Shared infrastructure.
+- Logical separation of tenant data.
+- Reduced operational overhead.
+
+Important security consideration: The tenant identifier must come from a trusted authentication context, not an unrestricted client request.
+
+Also, a shared partition key can become a hot partition if one tenant generates disproportionate traffic. Consider partition-key design and workload distribution.
+
+**Amazon S3 – Tenant-Based Object Organization**
+
+Amazon S3 can organize data belonging to different tenants using object key prefixes.
+
+For example:
+
+```text
+s3://company-data/
+    tenant-001/
+        documents/
+        invoices/
+        reports/
+
+    tenant-002/
+        documents/
+        invoices/
+        reports/
+
+    tenant-003/
+        documents/
+        invoices/
+        reports/
+```
+
+Each tenant has a logical folder represented by an S3 key prefix.
+
+Example object keys:
+
+```text
+tenant-001/invoices/invoice-001.pdf
+tenant-002/invoices/invoice-002.pdf
+```
+
+The application can use the authenticated tenant identifier to determine which objects a user can access.
+
+Important: S3 prefixes are not security boundaries by themselves.
+
+You must enforce access using IAM policies, bucket policies, or other appropriate authorization mechanisms.
+
+For example, an IAM policy can restrict access to a particular tenant prefix:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::company-data/tenant-001/*"
+    }
+  ]
+}
+``` 
+
 
