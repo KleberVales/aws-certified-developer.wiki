@@ -51,6 +51,42 @@
 
 ## 1.1 Manage code module dependencies
 
+Manage code module dependencies (e.g., environment variables, configuration files, container images) in the package.
+
+### 1.1.1 Understanding code module dependencies
+
+When preparing an application for deployment on AWS, you must ensure that all dependencies required by the application are available in the deployment package or environment.
+
+A dependency is anything an application needs to execute correctly.
+
+Dependencies can include:
+
+- External libraries and frameworks.
+- Environment variables.
+- Configuration files.
+- Runtime versions (Java, Python, Node.js).
+- Container images.
+- Database drivers.
+- External services and APIs.
+- Application-specific modules.
+
+**Example:**
+
+Imagine a Java Spring Boot application that connects to an Amazon RDS database and uses Amazon S3.
+
+The application might require:
+
+Dependency | Purpose
+-- | --
+Java 21 | Application runtime
+Spring Boot | Application framework
+PostgreSQL JDBC Driver | Database connectivity
+AWS SDK for Java | Access AWS services
+application.properties | Application configuration
+Environment variables | Database credentials and application settings
+Docker image | Package the application and runtime environment
+
+If one of these dependencies is missing or incorrectly configured, the application may fail during startup or execution.
 ## 1.2 Organize files and a directory structure for application deployment
 
 ## 1.3 Code repositories in deployment environments
