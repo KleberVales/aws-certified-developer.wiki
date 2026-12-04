@@ -87,6 +87,17 @@ Environment variables | Database credentials and application settings
 Docker image | Package the application and runtime environment
 
 If one of these dependencies is missing or incorrectly configured, the application may fail during startup or execution.
+
+### 1.1.2 Dependency management
+
+Dependency management is the process of defining, downloading, organizing, and packaging the libraries and modules required by an application.
+
+For Java applications, common dependency management tools include:
+
+- Maven
+- Gradle
+
+
 ## 1.2 Organize files and a directory structure for application deployment
 
 ## 1.3 Code repositories in deployment environments
