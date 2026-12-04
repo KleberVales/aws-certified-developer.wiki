@@ -97,6 +97,126 @@ For Java applications, common dependency management tools include:
 - Maven
 - Gradle
 
+### 1.1.3 Environment variables
+
+Environment variables allow applications to receive configuration values from their execution environment without changing application code.
+
+They are especially useful when the same application needs to run in different environments:
+
+- Development
+- Testing
+- Staging
+- Production
+
+For example, the application code should not need to change when the database endpoint changes from development to production.
+
+**Example**
+
+Suppose your Spring Boot application needs to connect to PostgreSQL.
+
+Instead of hardcoding the connection information:
+
+```properties
+spring.datasource.url=jdbc:postgresql://localhost:5432/devdb
+spring.datasource.username=admin
+spring.datasource.password=123456
+```
+
+You can use environment variables:
+
+```properties
+spring.datasource.url=${DB_URL}
+spring.datasource.username=${DB_USERNAME}
+spring.datasource.password=${DB_PASSWORD}
+```
+
+**Environment variables in AWS Lambda**
+
+AWS Lambda supports environment variables that can be configured independently of the function's deployment ZIP package.
+
+Example:
+
+```bash
+aws lambda update-function-configuration \
+  --function-name my-function \
+  --environment "Variables={STAGE=production,LOG_LEVEL=INFO}"
+```
+
+In Java, retrieve the values using:
+
+```java
+String stage = System.getenv("STAGE");
+String logLevel = System.getenv("LOG_LEVEL");
+```
+
+Important characteristics:
+
+- Environment variables are key-value pairs.
+- They are available to the function at runtime.
+- They allow configuration changes without modifying application code.
+- They are part of the function's version-specific configuration.
+- The total size limit is 4 KB.
+- Lambda encrypts environment variables at rest.
+
+AWS provides two important services for managing sensitive configuration:
+
+<img width="957" height="261" alt="Screenshot from 2026-12-04 18-05-45" src="https://github.com/user-attachments/assets/96cb8226-3f45-450c-8a52-914175170941" />
+
+### 1.1.4 Container images and dependencies
+
+A container image packages an application together with the components required to run it.
+
+These components can include:
+- Application code.
+- Runtime (Java, Python, Node.js).
+- Required libraries.
+- System dependencies.
+- Configuration files.
+- Startup commands.
+
+A Docker image helps maintain a consistent execution environment across development, testing, and production.
+
+**Dockerfile example**
+
+Consider a Spring Boot application running on Java 21.
+
+```dockerfile
+FROM eclipse-temurin:21-jre
+
+WORKDIR /app
+
+COPY build/libs/application.jar app.jar
+
+EXPOSE 8080
+
+ENTRYPOINT ["java", "-jar", "app.jar"]
+```
+
+**Amazon Elastic Container Registry (ECR)**
+
+<img width="953" height="130" alt="Screenshot from 2026-12-04 18-09-23" src="https://github.com/user-attachments/assets/e074a2ed-99db-45c1-b600-42665d83932d" />
+
+Typical deployment workflow:
+
+<img width="963" height="493" alt="Screenshot from 2026-12-04 18-09-55" src="https://github.com/user-attachments/assets/6fc20ed2-7875-4a98-842a-28df65a204d8" />
+
+Example:
+
+```bash
+# Authenticate Docker with ECR
+aws ecr get-login-password --region us-east-1 \
+  | docker login --username AWS --password-stdin \
+  123456789012.dkr.ecr.us-east-1.amazonaws.com
+
+# Tag the image
+docker tag my-spring-app:1.0 \
+  123456789012.dkr.ecr.us-east-1.amazonaws.com/my-app:1.0
+
+# Push the image
+docker push \
+  123456789012.dkr.ecr.us-east-1.amazonaws.com/my-app:1.0
+```
+
 
 ## 1.2 Organize files and a directory structure for application deployment
 
