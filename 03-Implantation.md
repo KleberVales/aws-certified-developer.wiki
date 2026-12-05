@@ -1131,6 +1131,341 @@ AppConfig structure
 
 ## 2.1 Testing deployed code using AWS tools and services
 
+### **2.1.1 Overview**
+
+Testing deployed code means verifying that an application works correctly after it has been deployed to an AWS environment.
+
+Unlike unit testing, which tests individual functions or classes in isolation, testing deployed code verifies how the application behaves when running with actual AWS resources and services.
+
+For example, imagine you have developed a Spring Boot REST API and deployed it to Amazon ECS.
+
+You need to verify that:
+
+- The application starts successfully.
+- The API endpoints respond correctly.
+- The application can connect to its database.
+- IAM permissions allow access to required AWS services.
+- Network connectivity is working.
+- Logs and metrics are being generated.
+- Errors are handled correctly.
+- The application performs as expected under load.
+
+AWS provides several services and tools to support this process.
+
+#### **Main AWS services and tools to understand**
+
+| AWS service/tool         | Testing purpose                                         |
+| ------------------------ | ------------------------------------------------------- |
+| AWS CodeBuild            | Run automated tests during build workflows              |
+| AWS CodePipeline         | Orchestrate build, test, and deployment stages          |
+| Amazon CloudWatch        | Monitor logs, metrics, alarms, and application behavior |
+| AWS X-Ray                | Trace requests across distributed applications          |
+| AWS Lambda testing tools | Invoke and test deployed Lambda functions               |
+| Amazon API Gateway       | Test deployed API endpoints                             |
+| AWS Systems Manager      | Execute commands and inspect managed EC2 instances      |
+| AWS SAM CLI              | Build, locally test, and invoke serverless applications |
+| AWS CLI / SDKs           | Invoke AWS services and inspect deployed resources      |
+
+**Core idea:** Testing does not end when the code compiles. You must verify the deployed application's behavior in its target AWS environment.
+
+### **2.1.2 Types of application testing**
+
+Before studying the AWS services, understand the main testing categories.
+
+#### **I. Unit testing**
+
+Unit tests validate individual components in isolation.
+
+Example:
+
+```
+@Test
+void shouldCalculateTotalPrice() {
+    OrderService service = new OrderService();
+
+    BigDecimal result =
+        service.calculateTotal(
+            new BigDecimal("100.00"),
+            new BigDecimal("10.00")
+        );
+
+    assertEquals(
+        new BigDecimal("110.00"),
+        result
+    );
+}
+```
+
+This test verifies application logic without requiring AWS infrastructure.
+
+Typical tools:
+
+- JUnit.
+- Mockito.
+- AssertJ.
+
+#### **II. Integration testing**
+
+Integration tests verify whether multiple components work together.
+
+Examples:
+
+- Application connects to PostgreSQL.
+- Service writes and reads data from DynamoDB.
+- Application publishes a message to Amazon SQS.
+- Lambda function accesses an S3 bucket.
+
+Integration tests may use real AWS resources, local test infrastructure, or controlled test doubles.
+
+#### **III. End-to-end testing**
+
+End-to-end tests verify the complete application flow.
+
+Example:
+
+```
+Client
+  |
+  v
+API Gateway
+  |
+  v
+Lambda Function
+  |
+  v
+DynamoDB
+  |
+  v
+API Response
+```
+
+An end-to-end test can submit an HTTP request and verify that the expected response is returned after the complete flow executes.
+
+#### **IV. Smoke testing**
+
+Smoke tests are quick tests performed after deployment to verify that the most important functionality is available.
+
+Examples:
+
+- Application health endpoint returns HTTP 200.
+- API Gateway responds successfully.
+- Lambda function can be invoked.
+- Application can connect to its database.
+
+Example:
+
+```
+curl -i https://api.example.com/health
+```
+
+Expected response:
+
+```
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"status":"UP"}
+```
+
+Smoke tests are useful immediately after deployment because they help detect major failures before the environment is used by testers or customers.
+
+#### **V. Regression testing**
+
+Regression testing verifies that new code changes have not broken existing functionality.
+
+For example, after modifying the checkout service, you execute existing tests to ensure that customer registration, product searches, and order creation still work.
+
+#### **VI. Performance and load testing**
+
+These tests evaluate how an application behaves under different workloads.
+
+Examples:
+
+- Response time with 100 concurrent users.
+- Throughput under high request volume.
+- CPU and memory consumption.
+- Behavior during traffic spikes.
+- Ability to recover after temporary failures.
+
+AWS tools such as CloudWatch and AWS Distributed Load Testing solutions can support performance analysis and test execution.
+
+#### **Testing types compared**
+
+| Test type        | Main objective                                     | Typical execution            |
+| ---------------- | -------------------------------------------------- | ---------------------------- |
+| Unit             | Validate isolated logic                            | During development/build     |
+| Integration      | Validate component interactions                    | During build or test stage   |
+| End-to-end       | Validate complete application flow                 | Against deployed environment |
+| Smoke            | Verify basic deployment health                     | Immediately after deployment |
+| Regression       | Detect previously working functionality that broke | After code changes           |
+| Performance/load | Evaluate capacity and response times               | Dedicated test environment   |
+
+**Exam tip:** If a question asks how to verify that an application works after deployment, consider smoke tests, integration tests, and end-to-end tests rather than relying only on unit tests.
+
+### 2.1.3 AWS CodeBuild: Run automated tests
+
+<img width="954" height="149" alt="Screenshot from 2026-12-05 17-02-46" src="https://github.com/user-attachments/assets/c7ccd562-63be-4a52-a3a2-353cf661633d" />
+
+#### I. How CodeBuild supports testing
+
+CodeBuild can execute:
+- Unit tests.
+- Integration tests.
+- Functional tests.
+- Configuration tests.
+- Code coverage analysis.
+
+You define the build and test commands in a file named buildspec.yml.
+
+For a Java Spring Boot application using Gradle:
+
+```JSON
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      java: corretto21
+
+  pre_build:
+    commands:
+      - echo Starting tests
+
+  build:
+    commands:
+      - ./gradlew clean test
+      - ./gradlew bootJar
+
+reports:
+  junit-reports:
+    files:
+      - "**/build/test-results/test/*.xml"
+    file-format: JUNITXML
+
+artifacts:
+  files:
+    - build/libs/*.jar
+```
+
+This buildspec performs the following operations:
+
+Phase | Responsibility
+-- | --
+install | Configures the build runtime
+pre_build | Performs preparation steps
+build | Runs tests and builds the application
+reports | Publishes test results
+artifacts | Defines files to be exported
+
+The reports section is particularly important because it allows CodeBuild to generate test reports from files produced by your test framework.
+
+#### II. CodeBuild test reports
+
+CodeBuild supports report groups that collect test results from build executions.
+
+Supported test report formats include:
+- JUnit XML.
+- NUnit XML.
+- NUnit3 XML.
+- TestNG XML.
+- Cucumber JSON.
+- Visual Studio TRX.
+
+For Java projects, JUnit XML is commonly generated by Maven Surefire or Gradle test tasks.
+
+The CodeBuild report provides information such as:
+- Number of tests executed.
+- Passed tests.
+- Failed tests.
+- Test execution duration.
+- Individual test results.
+
+CodeBuild test reports normally expire after 30 days. You can export raw test result files to Amazon S3 when you need longer-term retention.
+
+#### III. Understanding the reports section
+
+Example:
+
+```yaml
+reports:
+  junit-reports:
+    files:
+      - "**/build/test-results/test/*.xml"
+    file-format: JUNITXML
+```
+
+Important details:
+
+Property | Meaning
+-- | --
+reports | Defines test report groups
+junit-reports | Name of the report group
+files | Locations of test result files
+file-format | Format of the test results
+
+The test command must actually generate the XML files before CodeBuild can publish the report.
+
+Important: Defining a report group does not execute the tests. You must run the test command in a build phase.
+
+#### IV. Test failure and build failure
+
+Suppose your build executes:
+
+```bash
+./gradlew test
+```
+
+If a test fails, Gradle normally returns a nonzero exit code.
+
+CodeBuild detects the failed command and the build can fail.
+
+This is useful in a CI pipeline because failed tests can prevent subsequent deployment stages from executing.
+
+Exam scenario: A company wants to run JUnit tests and view individual test failures in the AWS console. Use CodeBuild with a reports section in buildspec.yml.
+
+### 2.1.4 AWS CodePipeline: Automate testing in the deployment workflow
+
+<img width="954" height="149" alt="Screenshot from 2026-12-05 17-07-51" src="https://github.com/user-attachments/assets/678e6b61-bb16-48e2-bdb6-dce1a5248381" />
+
+CodePipeline is not itself a test execution engine. It orchestrates the services and actions that perform testing.
+
+#### I. Example pipeline
+
+```text
+Source
+  |
+  v
+Build
+  |
+  v
+Test
+  |
+  v
+Deploy to Development
+  |
+  v
+Integration / Smoke Tests
+  |
+  v
+Deploy to Production
+```
+
+Possible actions:
+
+Stage | AWS service/action | Purpose
+-- | -- | --
+Source | CodeCommit / GitHub connection | Retrieve application code
+Build | CodeBuild | Compile and package application
+Test | CodeBuild | Execute automated tests
+Deploy | CodeDeploy / CloudFormation / ECS action | Deploy application
+Validation | CodeBuild | Execute smoke or integration tests
+
+### 2.1.5 Amazon CloudWatch: Monitor and troubleshoot deployed applications
+### 2.1.5 AWS X-Ray and distributed tracing
+### 2.1.6 Test deployed AWS Lambda functions
+### 2.1.7 AWS Systems Manager Run Command: Test and inspect EC2 applications
+### 2.1.8 AWS CodeDeploy: Validate deployments with lifecycle hooks
+
 ## 2.2 Integration testing and simulating APIs for external dependencies
 
 ## 2.3 Testing applications using development endpoints
