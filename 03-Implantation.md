@@ -576,5 +576,118 @@ artifacts:
 
 ## 1.4 Application requirements for resources
 
+### 1.4.1 Overview
+
+When deploying an application to AWS, you must ensure that the infrastructure provides enough resources to run it reliably.
+
+An application has resource requirements such as:
+- CPU: Processing capacity required to execute application code.
+- Memory (RAM): Space required for application processes, runtime, caches, and data.
+- Storage: Disk capacity and performance required for application files, logs, temporary files, and databases.
+- Network capacity: Throughput and connectivity required by application workloads.
+- Concurrency: Number of requests, tasks, or processes that may execute simultaneously.
+
+The goal is to select AWS resources and configure their capacity according to the application's workload.
+
+For the exam, understand how AWS services expose resource settings and how to choose an appropriate compute option.
+
+Core idea: Application requirements should drive resource selection—not the other way around.
+
+### 1.4.2 Understand application resource requirements
+
+Before choosing an AWS service or instance type, identify the application's workload characteristics.
+
+#### CPU requirements
+
+CPU determines how much processing capacity is available to the application.
+
+CPU-intensive workloads include:
+- Image and video processing.
+- Data compression and encryption.
+- Complex calculations.
+- Machine learning inference.
+- Large data transformations.
+
+A Java Spring Boot API may require more CPU when it performs intensive business calculations, processes many simultaneous requests, or executes complex transformations.
+
+Important concepts:
+
+Concept | Meaning
+-- | --
+vCPU | Virtual CPU capacity exposed by an AWS compute resource
+CPU utilization | Percentage of allocated CPU capacity being used
+CPU throttling | Restriction of CPU execution when a configured limit is reached
+CPU-bound workload | Workload limited primarily by processing capacity
+
+Exam tip: If an application has high CPU utilization and requests are becoming slower, increasing memory alone may not solve the problem. You may need more CPU capacity or a different compute configuration.
+
+#### Memory requirements
+
+Memory is used by the operating system, application processes, runtime, and in-memory data.
+
+For Java applications, memory may be consumed by:
+- JVM heap.
+- JVM non-heap memory.
+- Metaspace.
+- Thread stacks.
+- Direct buffers.
+- Native libraries.
+- Operating system processes.
+
+Example:
+
+```bash
+java -Xms512m -Xmx2g -jar application.jar
+```
+
+JVM option | Meaning
+-- | --
+-Xms512m | Initial heap size
+-Xmx2g | Maximum heap size
+
+The JVM heap is only one part of the process's total memory consumption.
+
+For example, configuring -Xmx2g does not mean that a container with 2 GB of memory is sufficient. The JVM also needs memory outside the heap, and the container or operating system needs resources too.
+
+Exam tip: If a container is terminated because it exceeds its memory limit, increasing the JVM heap can make the problem worse.
+
+#### Storage requirements
+
+Applications may require storage for:
+- Application binaries and dependencies.
+- Temporary files.
+- Logs.
+- Uploaded files.
+- Database files.
+- Cached data.
+
+Consider two different requirements:
+
+Requirement | Relevant storage characteristic
+-- | --
+Store large files | Capacity
+Read and write many small files | IOPS and latency
+Process large sequential files | Throughput
+Preserve data after instance replacement | Persistent storage
+
+AWS storage choices include:
+- Amazon EBS: Block storage for EC2 instances.
+- Amazon EFS: Shared, elastic file storage.
+- Amazon S3: Object storage for files and artifacts.
+- Instance store: Temporary block storage physically associated with the host.
+
+The correct choice depends on how the application accesses and retains data.
+
+#### Network requirements
+
+Network capacity matters for applications that:
+- Exchange large volumes of data.
+- Communicate with databases and external APIs.
+- Serve large numbers of clients.
+- Transfer files.
+- Process streaming data.
+
+When selecting compute resources, consider network bandwidth and connectivity requirements in addition to CPU and memory.
+
 ## 1.5 Application configurations for specific environments
 
