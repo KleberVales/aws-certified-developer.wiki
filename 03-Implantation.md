@@ -518,6 +518,61 @@ Example:
 
 <img width="942" height="413" alt="Screenshot from 2026-12-05 09-13-39" src="https://github.com/user-attachments/assets/0adb27aa-6373-4ac7-a8ea-b16607bd7160" />
 
+### 1.3.6 AWS CodeBuild – Retrieving source code and building applications
+
+<img width="972" height="142" alt="Screenshot from 2026-12-05 09-15-17" src="https://github.com/user-attachments/assets/8d932a08-68b1-48f1-94ea-90fbea1c5a0f" />
+
+CodeBuild can retrieve source code from supported repositories and build the application automatically.
+
+Supported source providers include:
+- CodeCommit.
+- GitHub.
+- GitHub Enterprise.
+- Bitbucket.
+- Amazon S3.
+- Other supported providers and integrations.
+
+#### The buildspec.yml file
+
+CodeBuild uses a build specification file called buildspec.yml.
+
+This file defines the commands and configuration used during the build process.
+
+By default, CodeBuild looks for:
+
+```text
+buildspec.yml
+```
+
+at the root of the source directory.
+
+Example for a Java Spring Boot application using Gradle:
+
+```yaml
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      java: corretto21
+
+  pre_build:
+    commands:
+      - echo Starting build process
+
+  build:
+    commands:
+      - ./gradlew clean test bootJar
+
+  post_build:
+    commands:
+      - echo Build completed
+
+artifacts:
+  files:
+    - build/libs/*.jar
+```
+
 
 ## 1.4 Application requirements for resources
 
