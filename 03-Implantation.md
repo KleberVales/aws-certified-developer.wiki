@@ -259,6 +259,19 @@ Principles
 - Keep infrastructure as code beside the app, version-controlled together.
 - Keep the package minimal: ship only what runs.
 
+### 1.2.2 AWS Lambda: Flat Structure and Root Directory Requirements
+
+The directory structure must align with the deployment target service's "contract" for file locations. AWS services have strict requirements for the location of specific files within deployment packages. For example, Lambda requires the handler file to be at the root of the .zip package.
+
+When deploying with a .zip package, Lambda's runtime searches for code in the /var/task directory (the root after extraction).
+
+**Key Rules:**
+
+- Python: The file containing the handler function (such as lambda_function.py) must be at the root of the .zip package, not inside a subdirectory.
+- Node.js: Similarly, index.js or index.mjs must be at the root. node_modules folders should also be at the root level alongside the entry file.
+- Dependencies: Python dependency folders (such as boto3/) should be directly at the root, not nested inside a package/ folder. The correct structure is: lambda_function.py + boto3/ + bin/ all at the same level.
+- Common Mistake: Compressing the entire project folder (such as my_function/) into a .zip will cause Lambda to be unable to find the handler, because the handler is actually located at my_function/lambda_function.py inside the zip, rather than at the root.
+
 ## 1.3 Code repositories in deployment environments
 
 ## 1.4 Application requirements for resources
