@@ -400,13 +400,13 @@ The most important services to understand are:
 
 Let's examine how these services work together.
 
-#### AWS CodeCommit
+### 1.3.3 AWS CodeCommit
 
 AWS CodeCommit is a fully managed source control service that hosts private Git repositories.
 
 It allows development teams to store and manage source code without maintaining their own Git servers.
 
-- Main characteristics
+#### Main characteristics
    - Supports Git-based version control.
    - Hosts private repositories.
    - Integrates with AWS IAM for access control.
@@ -415,6 +415,109 @@ It allows development teams to store and manage source code without maintaining 
    - Supports repository notifications and triggers.
 
 Example repository structure:
+
+```text
+my-application/
+│
+├── src/
+├── tests/
+├── build.gradle
+├── Dockerfile
+├── buildspec.yml
+└── README.md
+```
+
+Developers can interact with CodeCommit using standard Git commands.
+
+For example:
+
+```bash
+git clone https://git-codecommit.us-east-1.amazonaws.com/v1/repos/my-application
+```
+
+#### Authentication and authorization
+
+CodeCommit integrates with AWS IAM.
+
+IAM policies control which users and roles can access repositories and perform operations.
+
+Examples of permissions:
+
+Permission | Purpose
+-- | --
+codecommit:GitPull | Clone and pull repository content
+codecommit:GitPush | Push commits to a repository
+codecommit:GetRepository | Retrieve repository information
+codecommit:CreateRepository | Create a repository
+codecommit:DeleteRepository | Delete a repository
+
+For example, a developer may have permission to clone and push code but not delete repositories.
+
+Important: Authentication establishes who the developer is. Authorization determines what that developer can do.
+
+#### CodeCommit and deployment pipelines
+
+CodeCommit can act as a source provider for CodePipeline.
+
+For example:
+
+- A developer pushes a new commit.
+- CodePipeline detects the change.
+- CodePipeline retrieves the source revision.
+- CodeBuild compiles the application.
+- Automated tests execute.
+- The deployment stage releases the application.
+
+<img width="948" height="473" alt="Screenshot from 2026-12-05 09-09-00" src="https://github.com/user-attachments/assets/b4c2a1bb-1bbe-4388-9875-11ef2449c20f" />
+
+Important current AWS information: AWS CodeCommit stopped accepting new customers on July 25, 2024. Existing customers can continue using the service. For new repository integrations, external providers such as GitHub and GitLab are important alternatives.
+
+This is worth knowing because the exam may reference CodeCommit as an AWS repository service, even though it is no longer available for new customers.
+
+### 1.3.4 AWS CodeConnections – Connecting external repositories
+
+AWS CodeConnections (formerly AWS CodeStar Connections) allows AWS services to connect to external source code providers.
+
+Supported providers include:
+- GitHub.
+- GitHub Enterprise Server.
+- GitLab.
+- Bitbucket Cloud.
+
+This is particularly useful when an organization maintains its source code outside AWS but wants to use AWS deployment services.
+
+#### How CodeConnections works
+
+Imagine that your Java application is stored in GitHub, but you want AWS CodePipeline to automatically deploy it.
+
+Without a connection, you would need to establish and manage the integration between the external provider and AWS.
+
+CodeConnections simplifies this integration.
+
+<img width="943" height="393" alt="Screenshot from 2026-12-05 09-11-06" src="https://github.com/user-attachments/assets/2524645d-872a-4cc7-82f7-2a8d9290834a" />
+
+### 1.3.5 AWS CodePipeline – Using repositories in deployment environments
+
+<img width="964" height="120" alt="Screenshot from 2026-12-05 09-12-13" src="https://github.com/user-attachments/assets/454df5ed-a0f4-4b65-b32d-e3d6aad4b503" />
+
+CodePipeline connects different services and automates the movement of application changes from source code to deployment.
+
+A pipeline consists of stages and actions.
+
+#### Pipeline stages
+
+A common pipeline contains three main stages:
+
+Stage | Responsibility | Example service
+-- | -- | --
+Source | Retrieve application source code | GitHub / CodeCommit
+Build | Compile and test application | CodeBuild
+Deploy | Release application | CodeDeploy / ECS / Lambda
+
+Example:
+
+<img width="942" height="413" alt="Screenshot from 2026-12-05 09-13-39" src="https://github.com/user-attachments/assets/0adb27aa-6373-4ac7-a8ea-b16607bd7160" />
+
 
 ## 1.4 Application requirements for resources
 
