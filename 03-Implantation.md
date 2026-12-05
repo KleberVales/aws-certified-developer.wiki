@@ -398,6 +398,24 @@ The most important services to understand are:
 
 <img width="966" height="562" alt="Screenshot from 2026-12-05 09-02-08" src="https://github.com/user-attachments/assets/b49211c4-d3f9-46c9-aecb-fded11b60924" />
 
+Let's examine how these services work together.
+
+#### AWS CodeCommit
+
+AWS CodeCommit is a fully managed source control service that hosts private Git repositories.
+
+It allows development teams to store and manage source code without maintaining their own Git servers.
+
+- Main characteristics
+   - Supports Git-based version control.
+   - Hosts private repositories.
+   - Integrates with AWS IAM for access control.
+   - Supports HTTPS and SSH connectivity.
+   - Integrates with AWS developer tools.
+   - Supports repository notifications and triggers.
+
+Example repository structure:
+
 ## 1.4 Application requirements for resources
 
 ## 1.5 Application configurations for specific environments
