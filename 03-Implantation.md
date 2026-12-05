@@ -270,7 +270,32 @@ When deploying with a .zip package, Lambda's runtime searches for code in the /v
 - Python: The file containing the handler function (such as lambda_function.py) must be at the root of the .zip package, not inside a subdirectory.
 - Node.js: Similarly, index.js or index.mjs must be at the root. node_modules folders should also be at the root level alongside the entry file.
 - Dependencies: Python dependency folders (such as boto3/) should be directly at the root, not nested inside a package/ folder. The correct structure is: lambda_function.py + boto3/ + bin/ all at the same level.
-- Common Mistake: Compressing the entire project folder (such as my_function/) into a .zip will cause Lambda to be unable to find the handler, because the handler is actually located at my_function/lambda_function.py inside the zip, rather than at the root.
+
+Common Mistake: Compressing the entire project folder (such as my_function/) into a .zip will cause Lambda to be unable to find the handler, because the handler is actually located at my_function/lambda_function.py inside the zip, rather than at the root.
+
+### 1.2.3 CodeDeploy (EC2/On-Premises): appspec.yml Must Be at the Root
+
+When using CodeDeploy to deploy applications to EC2, the appspec.yml file is the "instruction manual" that tells CodeDeploy which files to copy where and which scripts to run.
+
+#### Structural Requirements:
+
+- appspec.yml must be located at the root directory of the source bundle. If it's placed in a subfolder, CodeDeploy will report an error and fail to deploy.
+- Deployment scripts (such as scripts/start.sh) are typically placed in subdirectories, and then referenced in appspec.yml using relative paths.
+
+Reference Structure (Spring Boot + Docker example):
+
+```text
+your-app/
+├── appspec.yml          # Must be at root
+├── docker-compose.yml
+├── scripts/
+│   ├── install.sh
+│   ├── start.sh
+│   └── stop.sh
+└── imageDefinitions.json
+```
+
+In appspec.yml, the hooks section references scripts via location: scripts/start.sh.
 
 ## 1.3 Code repositories in deployment environments
 
