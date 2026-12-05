@@ -689,5 +689,237 @@ Network capacity matters for applications that:
 
 When selecting compute resources, consider network bandwidth and connectivity requirements in addition to CPU and memory.
 
+### 1.4.3 Amazon EC2: Select compute resources
+
+<img width="972" height="142" alt="Screenshot from 2026-12-05 10-14-06" src="https://github.com/user-attachments/assets/e124fbd5-7c31-41bb-9777-3270995e9b72" />
+
+#### EC2 instance families
+
+AWS provides different instance families optimized for different workloads.
+
+Instance family | Optimization | Typical workloads
+-- | -- | --
+General purpose (T, M) | Balanced CPU and memory | Web applications, APIs, development environments
+Compute optimized (C) | High CPU performance | Batch processing, high-performance web servers
+Memory optimized (R, X, u) | Large memory capacity | In-memory databases, caching, analytics
+Storage optimized (I, D, H) | High local storage performance or capacity | Distributed databases, data processing
+Accelerated computing (P, G, Inf, Trn) | Hardware accelerators | Machine learning, graphics, specialized workloads
+
+Examples:
+- t3.medium: General-purpose burstable instance.
+- m7i.large: General-purpose instance.
+- c7i.large: Compute-optimized instance.
+- r7i.large: Memory-optimized instance.
+
+The exact specifications depend on the instance type and generation.
+
+#### Burstable performance instances
+
+T-family instances provide a baseline CPU performance and can use CPU credits to burst above that baseline.
+
+They are suitable for workloads with variable CPU demand.
+
+For example:
+- A small API normally uses little CPU.
+- During a traffic spike, it temporarily needs more processing capacity.
+- CPU credits allow it to burst above its baseline performance.
+
+Important concepts:
+
+Term | Meaning
+-- | --
+Baseline performance | Sustained CPU performance level
+CPU credits | Units that represent available CPU burst capacity
+Standard mode | Uses accumulated credits to burst above baseline
+Unlimited mode | Can sustain higher CPU usage beyond accumulated credits, subject to additional charges when applicable
+
+Exam tip: T-family instances are often appropriate for workloads with low average CPU utilization and occasional spikes. They are not necessarily the best choice for applications that continuously require high CPU utilization.
+
+#### Choosing an EC2 instance
+
+Consider this example:
+
+A Spring Boot API requires:
+- Consistent CPU performance.
+- 8 GB of memory.
+- Moderate network throughput.
+- Continuous operation.
+
+A memory-optimized instance may not be necessary if memory demand is moderate. A general-purpose instance could be more appropriate.
+
+If the application instead performs intensive data processing, a compute-optimized instance may be a better fit.
+
+Remember: Do not select an instance based only on the application's programming language. Select it based on measured resource consumption and workload characteristics.
+
+### 1.4.4 Amazon ECS: Apply CPU and memory requirements to containers
+
+<img width="973" height="147" alt="Screenshot from 2026-12-05 10-19-24" src="https://github.com/user-attachments/assets/dd4eb2f3-67c9-4108-ae64-db02061602d0" />
+
+This is especially important when deploying Dockerized applications.
+
+#### Task-level and container-level resources
+
+An ECS task definition can specify CPU and memory at two levels:
+- Task level: Resources allocated or available to the entire task.
+- Container level: Resource reservations or limits for an individual container.
+
+A task can contain multiple containers. For example, a task might run an application container and a logging sidecar.
+
+Example task definition fragment:
+
+```json
+{
+  "family": "spring-boot-api",
+  "requiresCompatibilities": ["FARGATE"],
+  "networkMode": "awsvpc",
+  "cpu": "1024",
+  "memory": "2048",
+  "containerDefinitions": [
+    {
+      "name": "api",
+      "image": "123456789012.dkr.ecr.us-east-1.amazonaws.com/api:1.0",
+      "essential": true,
+      "memory": 1536,
+      "cpu": 768,
+      "portMappings": [
+        {
+          "containerPort": 8080,
+          "protocol": "tcp"
+        }
+      ]
+    }
+  ]
+}
+```
+
+In this example:
+
+Setting | Value | Meaning
+-- | -- | --
+Task CPU | 1024 CPU units | 1 vCPU
+Task memory | 2048 MiB | 2 GiB
+Container CPU | 768 CPU units | CPU allocation for the container
+Container memory | 1536 MiB | Container memory limit
+
+The task-level values define the overall task resources. The container-level settings configure resources for the individual container.
+
+If a container exceeds its hard memory limit, it can be terminated.
+
+Important distinction:
+- memory: Hard memory limit for the container.
+- memoryReservation: Soft memory reservation for the container on ECS with the EC2 launch type.
+
+#### AWS Fargate CPU and memory combinations
+
+When using Fargate, you cannot choose arbitrary CPU and memory combinations. The task definition must use a supported combination.
+
+The following are common combinations for Linux tasks:
+
+CPU | vCPU | Supported memory
+-- | -- | --
+256 | 0.25 | 512 MiB, 1 GB, 2 GB
+512 | 0.5 | 1–4 GB
+1024 | 1 | 2–8 GB
+2048 | 2 | 4–16 GB
+4096 | 4 | 8–30 GB
+8192 | 8 | 16–60 GB
+16384 | 16 | 32–120 GB
+32768 | 32 | 60, 120, or 244 GB
+
+Some larger configurations require specific Linux Fargate platform versions. Windows has a more limited set of supported combinations. Always check the current compatibility table. 
+Amazon Elastic Container Service+1
+
+
+Example:
+
+Suppose your application requires:
+- 1 vCPU.
+- 3 GB RAM.
+A valid Fargate configuration is:
+
+```json
+{
+  "cpu": "1024",
+  "memory": "3072"
+}
+```
+
+But this combination is invalid:
+
+```json
+{
+  "cpu": "256",
+  "memory": "3072"
+}
+```
+
+The second configuration is invalid because 0.25 vCPU does not support 3 GB of memory.
+
+### 1.4.5 AWS Lambda: Memory also controls CPU capacity
+
+<img width="973" height="147" alt="Screenshot from 2026-12-05 10-23-59" src="https://github.com/user-attachments/assets/b7d6304b-e8f8-4535-95ca-d30947aedc75" />
+
+This is an important distinction from EC2 and ECS.
+
+With Lambda, you do not independently select the function's vCPU count.
+
+#### Memory configuration
+
+Lambda allows memory allocation from:
+- 128 MB
+- Up to 10,240 MB (10 GB)
+- In increments of 1 MB
+
+At 1,769 MB, a function receives the equivalent of one vCPU's capacity. Increasing memory also increases the CPU power available to the function.
+
+For example:
+
+Lambda memory | CPU capacity
+-- | --
+128 MB | Very limited CPU capacity
+512 MB | More CPU capacity
+1,024 MB | More CPU capacity
+1,769 MB | Equivalent of 1 vCPU
+3,538 MB | Approximately 2 vCPUs worth of proportional CPU capacity
+
+The final row is an approximate illustration of the proportional allocation, not a separately configurable vCPU setting.
+
+### 1.5.6 Auto Scaling: Adjust resources according to demand
+
+<img width="973" height="147" alt="Screenshot from 2026-12-05 10-26-26" src="https://github.com/user-attachments/assets/3c531034-a871-4aee-9d44-be0dbd7042e5" />
+
+#### Vertical scaling versus horizontal scaling
+
+These are two fundamental scaling approaches.
+
+<img width="953" height="559" alt="Screenshot from 2026-12-05 10-27-02" src="https://github.com/user-attachments/assets/3d5daa6e-f156-4be1-8caa-b906e4b78321" />
+
+<img width="953" height="691" alt="Screenshot from 2026-12-05 10-27-28" src="https://github.com/user-attachments/assets/c1813e26-483e-4d11-b4b9-a4f266b1200c" />
+
+Scaling type | What changes? | Example
+-- | -- | --
+Vertical | Resources per instance | 2 vCPUs → 4 vCPUs
+Horizontal | Number of instances or tasks | 2 instances → 5 instances
+
+#### EC2 Auto Scaling
+
+An EC2 Auto Scaling group manages a collection of EC2 instances.
+
+You can define:
+- Minimum capacity: Lowest number of instances.
+- Desired capacity: Target number of instances.
+- Maximum capacity: Highest number of instances.
+
+Example:
+```text
+Minimum capacity: 2
+Desired capacity: 2
+Maximum capacity: 6
+```
+
+When demand increases, Auto Scaling can launch additional instances, up to the maximum capacity.
+
+When demand decreases, it can terminate unnecessary instances, respecting the minimum capacity.
+
 ## 1.5 Application configurations for specific environments
 
