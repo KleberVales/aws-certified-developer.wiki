@@ -297,6 +297,41 @@ your-app/
 
 In appspec.yml, the hooks section references scripts via location: scripts/start.sh.
 
+### 1.2.4 AWS AppConfig: Organizing Configuration Files by Environment/Region
+
+When using AppConfig to manage configuration for multiple environments, the directory structure needs to reflect the dimensions of "environment" or "region".
+
+Recommended Structure:
+
+```text
+configuration-files.zip
+└── appconfig-configurations
+    └── MyConfigurations
+        ├── us-east-1
+        │   └── configuration.json
+        └── us-west-2
+            └── configuration.json
+```
+
+When creating a pipeline in CodePipeline, the Input artifact configuration path must exactly match this structure. For example, to reference the configuration for the us-west-2 region, fill in: appconfig-configurations/MyConfigurations/us-west-2/configuration.json.
+
+### 1.2.5 Elastic Beanstalk (Python): Entry Point Naming Conventions
+
+Elastic Beanstalk has implicit naming requirements for Python applications. By default, it looks for application.py and expects the WSGI object inside to be named application.
+
+Typical Structure:
+
+```text
+my-flask-app/
+├── application.py       # Entry point, must expose "application" object
+├── requirements.txt     # Dependencies, EB will automatically run pip install
+├── .ebextensions/
+│   └── python.config    # Optional: customize environment variables, WSGIPath, etc.
+└── .ebignore            # Exclude files that don't need deployment (such as .git, tests/)
+```
+
+If you use a different filename (such as app.py), you must specify it in .ebextensions with WSGIPath: app:app.
+
 ## 1.3 Code repositories in deployment environments
 
 ## 1.4 Application requirements for resources
