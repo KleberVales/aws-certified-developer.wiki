@@ -1127,5 +1127,15 @@ AppConfig structure
 
 <img width="946" height="588" alt="Screenshot from 2026-12-05 13-48-47" src="https://github.com/user-attachments/assets/99241510-dc10-4d50-be8d-63a7b22ea0d7" />
 
+# 2. Testing applications in development environments
 
+## 2.1 Testing deployed code using AWS tools and services
+
+## 2.2 Integration testing and simulating APIs for external dependencies
+
+## 2.3 Testing applications using development endpoints
+
+## 2.4 Application stack updates in existing environments
+
+## 2.5 Testing event-driven applications
 
