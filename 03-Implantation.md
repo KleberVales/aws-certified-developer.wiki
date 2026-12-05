@@ -923,3 +923,209 @@ When demand decreases, it can terminate unnecessary instances, respecting the mi
 
 ## 1.5 Application configurations for specific environments
 
+### 1.5.1 Overview
+
+Applications often need different configurations depending on the environment where they run.
+
+For example, a Spring Boot application deployed to development, testing, staging, and production may use the same application code but different configuration values.
+
+Typical environment-specific settings include:
+- Database connection URLs.
+- API endpoints.
+- Logging levels.
+- Feature flags.
+- Timeout values.
+- Retry policies.
+- Cache settings.
+- Resource limits.
+- External service credentials.
+
+The objective is to separate application configuration from application code so that you can deploy the same application artifact to multiple environments without rebuilding it for each environment.
+
+Core idea: The application code should remain consistent across environments, while configuration values change according to the target environment.
+
+For the AWS exam, focus on:
+1. Environment-specific configuration.
+2. Environment variables and configuration files.
+3. AWS Systems Manager Parameter Store.
+4. AWS Secrets Manager.
+5. AWS AppConfig.
+6. Configuration deployment strategies and validation.
+7. IAM permissions and secure configuration management.
+
+### 1.5.2 Environment-specific configuration
+
+Consider a Spring Boot REST API that connects to a database.
+
+The application may run in four environments:
+
+Environment | Database | Logging level | Feature
+-- | -- | -- | --
+Development | Development database | DEBUG | Experimental features enabled
+Testing | Test database | INFO | Test features enabled
+Staging | Staging database | INFO | Production-like behavior
+Production | Production database | WARN | Stable features enabled
+
+The application code does not need to change between these environments.
+
+Only the configuration changes.
+
+**Why separate configuration from code?**
+
+Benefits include:
+
+Benefit | Explanation
+-- | --
+Reusability | The same application artifact works in different environments
+Security | Sensitive values do not need to be embedded in source code
+Flexibility | Configuration can change without rebuilding the application
+Maintainability | Configuration is easier to manage centrally
+Deployment consistency | Reduces differences between development and production
+Operational control | Changes can be deployed independently of application releases
+
+Exam tip: If a question describes the need to change application settings without modifying or redeploying application code, consider external configuration services such as AWS AppConfig or Parameter Store.
+
+### 1.5.3 AWS AppConfig
+
+<img width="988" height="142" alt="Screenshot from 2026-12-05 13-43-05" src="https://github.com/user-attachments/assets/8a87d4a5-5681-4edc-ab59-6c44f1928e99" />
+
+It is especially useful when configuration changes frequently or must be deployed safely without rebuilding and redeploying the application.
+
+Examples:
+- Enable or disable a feature without deploying new code.
+- Change an API timeout.
+- Adjust retry behavior.
+- Change a percentage-based rollout.
+- Update application settings in production.
+- Deploy a configuration gradually and automatically roll it back if problems occur.
+
+AWS AppConfig supports feature flags and free-form configuration data.
+
+**Why use AWS AppConfig?**
+
+Imagine an e-commerce application that introduces a new payment method.
+
+Without feature flags, you might need to deploy new application code every time you want to enable or disable that payment method.
+
+With AppConfig, the application can contain the feature implementation, while AppConfig controls whether the feature is enabled.
+
+For example:
+
+```json
+{
+  "newPaymentMethod": {
+    "enabled": false
+  }
+}
+```
+
+To enable it, you deploy a new configuration:
+
+```json
+{
+  "newPaymentMethod": {
+    "enabled": true
+  }
+}
+```
+
+The application reads the new configuration and changes its behavior without requiring a new application deployment.
+
+Important distinction: AppConfig does not create application features. Developers implement the feature in the application; AppConfig controls configuration values and feature availability.
+
+### 1.5.4 AWS AppConfig components
+
+To use AppConfig, understand five important concepts:
+1. Application.
+2. Environment.
+3. Configuration profile.
+4. Configuration version.
+5. Deployment strategy.
+
+**Application**
+
+An AppConfig application is a logical namespace that organizes configuration resources for an application.
+
+Example:
+
+```text
+Application: SmartSalesStore
+``` 
+
+This represents the application whose configuration you want to manage.
+
+**Environment**
+
+An environment represents a deployment target or logical group of targets.
+
+Examples:
+
+```text
+Development
+Testing
+Staging
+Production
+```
+
+You can associate CloudWatch alarms with an environment so AppConfig can monitor deployments and roll back problematic changes.
+
+An environment is a logical AppConfig resource; it does not automatically create an EC2 instance, ECS cluster, or Lambda function.
+
+**Configuration profile**
+
+A configuration profile defines the configuration data that AppConfig manages.
+
+It tells AppConfig where the configuration is stored and what type of configuration it represents.
+
+AppConfig supports two main configuration profile types:
+
+Profile type | Purpose | Example
+-- | -- | --
+Feature flags | Enable or disable application features | Enable a new checkout
+Free-form configuration | Store general application settings | API timeout, retry count, service limits
+
+A configuration profile can use the AppConfig hosted configuration store or an external source, such as Parameter Store, S3, or Secrets Manager.
+
+The hosted configuration store is recommended when you want to use the full set of AppConfig capabilities.
+
+
+**Configuration version**
+
+A configuration version represents a particular revision of configuration data.
+
+For example:
+
+```text
+Version 1:
+{
+  "timeout": 5
+}
+
+Version 2:
+{
+  "timeout": 10
+}
+```
+
+You can deploy a specific configuration version to an environment.
+
+This makes configuration changes traceable and allows you to return to an earlier version when necessary.
+
+**Deployment strategy**
+
+A deployment strategy defines how quickly a configuration change is released to the targets.
+
+For example, you can release a configuration gradually instead of making it available to all application instances immediately.
+
+Deployment strategies can control:
+- The percentage of targets receiving the configuration.
+- The rate at which the rollout progresses.
+- The time between rollout steps.
+- The monitoring or bake period after deployment.
+
+AppConfig structure
+
+<img width="946" height="588" alt="Screenshot from 2026-12-05 13-48-47" src="https://github.com/user-attachments/assets/99241510-dc10-4d50-be8d-63a7b22ea0d7" />
+
+
+
