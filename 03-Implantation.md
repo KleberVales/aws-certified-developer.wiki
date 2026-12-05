@@ -334,6 +334,70 @@ If you use a different filename (such as app.py), you must specify it in .ebexte
 
 ## 1.3 Code repositories in deployment environments
 
+### 1.3.1 Understanding code repositories
+
+A code repository is a storage location where application source code, configuration files, scripts, and other development assets are maintained and versioned.
+
+#### Version control systems
+
+Version control systems (VCS) track changes to files over time.
+
+The most common example is Git.
+
+Git allows developers to maintain a history of modifications and recover previous versions when necessary.
+
+Important Git concepts:
+
+Concept | Description
+-- | --
+Repository | Location containing project files and version history
+Commit | A recorded change in the repository
+Branch | An independent line of development
+Merge | Combines changes from different branches
+Clone | Creates a local copy of a repository
+Pull | Retrieves and integrates remote changes
+Push | Sends local commits to a remote repository
+Tag | Identifies a specific point in repository history
+Remote | Reference to another repository, commonly hosted on a server
+
+#### Basic Git workflow
+
+A typical developer workflow:
+
+<img width="944" height="598" alt="Screenshot from 2026-12-05 08-57-09" src="https://github.com/user-attachments/assets/54375c87-95e8-4d02-b092-b66befac73a3" />
+
+Example commands:
+
+```bash
+# Clone a repository
+git clone git@github.com:organization/application.git
+
+# Create a feature branch
+git checkout -b feature/new-endpoint
+
+# Check modified files
+git status
+
+# Stage changes
+git add .
+
+# Commit changes
+git commit -m "Add new endpoint"
+
+# Push branch to remote
+git push origin feature/new-endpoint
+```
+
+AWS exam connection: A CI/CD pipeline can use a remote repository as the source of application code and automatically trigger a deployment when new changes are pushed.
+
+### 1.3.2 AWS code repository services
+
+AWS provides services for hosting source code and integrating repositories with deployment workflows.
+
+The most important services to understand are:
+
+<img width="966" height="562" alt="Screenshot from 2026-12-05 09-02-08" src="https://github.com/user-attachments/assets/b49211c4-d3f9-46c9-aecb-fded11b60924" />
+
 ## 1.4 Application requirements for resources
 
 ## 1.5 Application configurations for specific environments
