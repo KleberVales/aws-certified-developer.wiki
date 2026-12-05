@@ -220,6 +220,45 @@ docker push \
 
 ## 1.2 Organize files and a directory structure for application deployment
 
+### 1.2.1 The core idea
+
+Most AWS deployment services expect specific files in specific locations. If the structure is wrong, the deployment fails or behaves unexpectedly. The skill is knowing:
+
+- What each service expects in the package (where the config file and the code go).
+- What to exclude (secrets, tests, dev dependencies, .git).
+- How to separate code, configuration, and infrastructure so one codebase can deploy to many environments.
+
+#### A well-organized repository
+
+```text
+my-app/
+├── src/                    # Application code
+│   ├── handlers/
+│   └── lib/
+├── tests/                  # Excluded from the deploy package
+├── config/                 # Per-environment, non-secret config
+│   ├── dev.json
+│   ├── staging.json
+│   └── prod.json
+├── scripts/                # Deployment hook scripts (CodeDeploy)
+├── template.yaml           # SAM / CloudFormation (IaC)
+├── samconfig.toml          # SAM deploy settings per environment
+├── buildspec.yml           # CodeBuild (root by default)
+├── appspec.yml             # CodeDeploy (must be at root)
+├── Dockerfile              # If using containers
+├── .dockerignore
+├── .gitignore
+├── package.json / requirements.txt
+└── README.md
+```
+
+Principles
+
+- Separate code from config: environment-specific values go in config files, environment variables, Parameter Store, or AppConfig, not hardcoded.
+- Never commit secrets: use Secrets Manager or Parameter Store and add sensitive files to .gitignore.
+- Keep infrastructure as code beside the app, version-controlled together.
+- Keep the package minimal: ship only what runs.
+
 ## 1.3 Code repositories in deployment environments
 
 ## 1.4 Application requirements for resources
