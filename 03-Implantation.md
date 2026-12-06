@@ -1583,8 +1583,155 @@ You should understand how API Gateway stages work, how deployments are associate
 Exam objective: Given an application that uses API Gateway, identify how to expose and test a new API version in a development environment while keeping the production API isolated.
 
 ### 2.3.2 Amazon API Gateway
+
+Amazon API Gateway is a managed service for creating, publishing, securing, monitoring, and managing APIs.
+
+It can act as the entry point to backend services such as:
+- AWS Lambda functions.
+- HTTP-based applications running on Amazon ECS or EC2.
+- Other HTTP endpoints.
+- AWS services through service integrations.
+
+**API Gateway request flow**
+
+<img width="945" height="453" alt="Screenshot from 2026-12-06 08-28-01" src="https://github.com/user-attachments/assets/e02678e0-f0aa-4bfa-b034-fe84a158b5de" />
+
+API Gateway handles the API-facing layer. It can apply authorization, request validation, throttling, logging, and other API management features before invoking the backend.
+
+**API Gateway API types**
+
+API type | Characteristics | Common use
+-- | -- | --
+REST API | Feature-rich API management, resource-based model | APIs requiring features such as usage plans, API keys, request validation, and caching
+HTTP API | Simpler, lower-cost API option with lower latency in many use cases | Lightweight HTTP APIs and Lambda proxy integrations
+WebSocket API | Maintains persistent, bidirectional connections | Chat, live notifications, real-time applications
+
+Exam tip: Do not assume every API Gateway feature is available for every API type. For example, REST API features such as API caching and usage plans should not automatically be attributed to HTTP APIs.
+
 ### 2.3.3 API Gateway stages
+
+A stage is a named reference to a deployment of your API—essentially a snapshot of your API at a point in time. Each stage has its own invoke URL, and you can configure it independently with settings like caching, throttling, logging, and stage variables .
+
+A **deployment** is a snapshot of your API configuration at a particular point in time.
+
+A **stage** is a named reference to a deployment.
+
+Think of it this way:
+- Deployment = a specific version of your API.
+- Stage = an environment or lifecycle reference that points to that version.
+
+A stage is a named reference to a deployed API configuration.
+
+It represents an environment or a version of your API that clients can invoke.
+
+For example:
+
+```text
+API Gateway
+    |
+    +-- dev
+    |
+    +-- test
+    |
+    +-- staging
+    |
+    +-- prod
+``` 
+
+Each stage can have its own settings and deployment reference.
+
+
 ### 2.3.4 Stage variables
+
+Stage variables are key-value pairs associated with an API Gateway stage.
+
+They allow you to configure different integration values for different stages without changing the API's overall structure.
+
+They are similar to environment variables, but they are managed by API Gateway.
+
+**Example: different backend for each stage**
+
+Suppose you have two Lambda functions:
+
+```text
+orders-function-dev
+orders-function-prod
+```
+
+You want to use the same API configuration but invoke a different Lambda function depending on the stage.
+
+You can define:
+
+Stage | Variable | Value
+-- | -- | --
+dev | lambdaFunction | orders-function-dev
+prod | lambdaFunction | orders-function-prod
+
+For a REST API Lambda integration, the integration URI can reference the variable:
+
+```text
+arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/arn:aws:lambda:us-east-1:123456789012:function:${stageVariables.lambdaFunction}/invocations
+```
+
+When a request reaches the dev stage, API Gateway substitutes the variable with orders-function-dev.
+
+When it reaches prod, it substitutes orders-function-prod.
+
+<img width="942" height="285" alt="Screenshot from 2026-12-06 08-41-12" src="https://github.com/user-attachments/assets/fed475d0-cb1f-41a8-bde7-cac544df618f" />
+
+There are two important ways to test API Gateway APIs:
+
+1. Test a method using the API Gateway console.
+2. Invoke a deployed API through its stage endpoint.
+
+These approaches are different.
+
+**Test a method before deployment**
+
+For REST APIs, API Gateway provides a Test feature in the method configuration.
+
+You can use it to test an API method without first creating a deployment.
+
+Example:
+
+```text
+GET /orders/123
+```
+
+**Invoke a deployed development endpoint**
+
+After deploying the API to dev, you can call the endpoint using tools such as:
+- curl
+- Postman
+- Browser
+- Application code
+- Automated integration tests
+
+Example REST API URL:
+
+```text
+https://abc123.execute-api.us-east-1.amazonaws.com/dev/orders
+```
+
+Test with curl:
+
+```bash
+curl -X GET \
+  https://abc123.execute-api.us-east-1.amazonaws.com/dev/orders
+```
+
+Create an order:
+
+```bash
+curl -X POST \
+  https://abc123.execute-api.us-east-1.amazonaws.com/dev/orders \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customerId": "CUST-123",
+    "amount": 150.00
+  }'
+``` 
+
 ### 2.3.5 Testing API Gateway endpoints
 ### 2.3.6 Canary deployments for API Gateway
 ### 2.3.7 REST API vs. HTTP API deployment behavior
