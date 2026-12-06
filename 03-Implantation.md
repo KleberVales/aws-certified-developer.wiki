@@ -1542,6 +1542,30 @@ Example: Return a fixed 200 response to unblock a frontend team.
 
 You can also inject logic based on query parameters to simulate different status codes (e.g., 200 for internal scope, 403 for external) .
 
+### 2.2.3 Integration Testing
+
+Once your unit/mock tests pass, you should validate against real AWS services in a staging environment.
+
+**Using SAM CLI Local:**
+
+You can run your Lambda and API Gateway locally to test integration before deploying .
+
+```bash
+sam local start-api
+```
+
+This spins up a local HTTP server that invokes your Lambda functions. You can then use curl or Postman to send real HTTP requests and verify the response.
+
+**Using a Real Test Account (Staging):**
+
+Deploy your SAM template to a dedicated staging stack. This is the only way to verify:
+
+- IAM Permissions: Does the Lambda execution role actually have permission to write to the DynamoDB table? 
+- Event Source Mappings: Does the SQS trigger actually fire and batch messages correctly? 
+- Network/VPC: If your Lambda is in a VPC, can it reach the external API or the RDS instance?
+
+Best Practice: Run your mock-based tests on every pull request (fast, cheap). Run your true integration tests against a staging environment before merging to production (slower, but validates real cloud behavior) .
+
 ## 2.3 Testing applications using development endpoints
 
 ## 2.4 Application stack updates in existing environments
