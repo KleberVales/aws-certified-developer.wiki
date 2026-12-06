@@ -2025,7 +2025,7 @@ This is particularly important when updating staging or production infrastructur
 
 Suppose you modify a DynamoDB table in your SAM template.
 
-You want to know whether CloudFormation will:
+You want to know whether CloudFormation will:  
 Add a resource.  
 Modify a resource.  
 Delete a resource.  
