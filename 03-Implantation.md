@@ -2033,5 +2033,130 @@ Replace an existing resource.
 
 A change set provides this preview.
 
+<img width="945" height="469" alt="Screenshot from 2026-12-06 10-04-40" src="https://github.com/user-attachments/assets/43501074-7cf1-400d-b135-a95a24ef59de" />
+
+- b. Types of resource changes
+
+Change set action | Meaning
+-- | --
+Add | Create a new resource
+Modify | Update an existing resource
+Remove | Delete a resource from the stack
+Replacement | Recreate a resource with a new physical ID
+
+Example:
+
+Your original stack contains:
+
+```text
+OrdersFunction
+OrdersTable
+OrdersApi
+```
+
+You modify the template to add an SQS queue and update the Lambda function.
+
+The change set might show:
+
+```text
+OrdersFunction   Modify
+OrdersTable      No change
+OrdersApi        No change
+OrdersQueue      Add
+```
+
+This allows you to review the expected infrastructure changes before applying them.
+
+- c. Create a change set with AWS CLI
+
+For a CloudFormation stack, you can create a change set directly:
+
+```bash
+aws cloudformation create-change-set \
+  --stack-name orders-staging \
+  --change-set-name update-orders-staging \
+  --change-set-type UPDATE \
+  --template-body file://template.yaml \
+  --capabilities CAPABILITY_IAM
+```
+
+Then inspect it:
+
+```bash
+aws cloudformation describe-change-set \
+  --stack-name orders-staging \
+  --change-set-name update-orders-staging
+```
+
+Execute it:
+
+```bash
+aws cloudformation execute-change-set \
+  --stack-name orders-staging \
+  --change-set-name update-orders-staging
+```
+
+This example assumes a template that can be supplied directly in the request. For a packaged SAM application, use the SAM deployment workflow, which uploads artifacts and prepares the CloudFormation template.
+
+#### II. Understanding CloudFormation resource update behavior
+
+Not all resource changes have the same impact.
+
+When you update a stack, CloudFormation can perform three important types of updates.
+
+a. No interruption
+
+The resource is updated without disrupting its operation or changing its physical ID.
+
+Example:
+
+```text
+Existing Lambda function
+        |
+        v
+Update supported configuration
+        |
+        v
+Same physical resource
+```
+
+b. Some interruption
+
+The resource is updated, but it may experience temporary service disruption.
+
+Example:
+
+An EC2 instance property might require a temporary interruption while the service reconfigures it.
+
+c. Replacement
+
+CloudFormation creates a replacement resource, updates references to it, and normally deletes the old resource afterward.
+
+Example:
+
+```text
+Existing resource: Database-A
+          |
+          v
+Change requires replacement
+          |
+          v
+Create Database-B
+          |
+          v
+Update references
+          |
+          v
+Delete Database-A
+```
+
+This can have serious implications for databases and other stateful resources.
+
+Update behavior | Physical ID | Possible impact
+-- | -- | --
+No interruption | Unchanged | Minimal disruption
+Some interruption | Unchanged | Temporary interruption
+Replacement | Changes | New resource created; old resource normally deleted
+
 ## 2.5 Testing event-driven applications
 
