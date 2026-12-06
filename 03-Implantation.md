@@ -1679,6 +1679,8 @@ When it reaches prod, it substitutes orders-function-prod.
 
 <img width="942" height="285" alt="Screenshot from 2026-12-06 08-41-12" src="https://github.com/user-attachments/assets/fed475d0-cb1f-41a8-bde7-cac544df618f" />
 
+### 2.3.5 Testing API Gateway endpoints
+
 There are two important ways to test API Gateway APIs:
 
 1. Test a method using the API Gateway console.
@@ -1732,9 +1734,38 @@ curl -X POST \
   }'
 ``` 
 
-### 2.3.5 Testing API Gateway endpoints
 ### 2.3.6 Canary deployments for API Gateway
+
+Another important concept is the canary release.
+
+A canary deployment allows you to test a new API deployment with only a percentage of incoming traffic while the existing deployment continues serving the rest.
+
+This is particularly useful when you want to validate a new API version under real traffic conditions.
+
+**How canary deployment works**
+
+Suppose your production API currently uses Version 1.
+
+You deploy Version 2 and configure a canary release that receives 10% of the traffic.
+
+<img width="947" height="392" alt="Screenshot from 2026-12-06 08-58-03" src="https://github.com/user-attachments/assets/edc0ae09-7255-4726-8ad2-1110df117450" />
+
+
 ### 2.3.7 REST API vs. HTTP API deployment behavior
+
+The exam may ask you to distinguish API Gateway REST APIs and HTTP APIs.
+
+One particularly important difference is automatic deployment.
+
+Feature | REST API | HTTP API
+-- | -- | --
+Named stages | Yes | Yes
+Deployment snapshots | Explicit deployments | Deployments supported
+Automatic deployment | Not the same automatic stage behavior as HTTP APIs | Can be enabled per stage
+Default stage | No special $default stage behavior | Supports $default
+Stage variables | Supported | Supported
+Canary deployment | Supported | Do not assume REST API canary capabilities apply
+
 
 ## 2.4 Application stack updates in existing environments
 
