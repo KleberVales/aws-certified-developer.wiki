@@ -1468,6 +1468,55 @@ Validation | CodeBuild | Execute smoke or integration tests
 
 ## 2.2 Integration testing and simulating APIs for external dependencies
 
+### 2.2.1 Overview
+
+This skill focuses on testing how your application interacts with external systems and services, especially when those dependencies are unavailable, expensive, slow, or difficult to reproduce in a development environment.
+
+You need to understand two complementary approaches:
+
+- Integration testing: Verify that different components work together correctly, including communication with databases, APIs, queues, and AWS services.
+- Mocking external dependencies: Simulate the behavior of external services so you can test your application without depending on the real service.
+
+### 2.2.2 Mocking External Dependencies
+
+Mock is a fake object that returns pre-programmed responses. It does not run real logic, does not maintain realistic state, and does not enforce real behavior.
+
+When your code calls third-party APIs (e.g., Stripe, Salesforce) or other AWS services during development, you should isolate that dependency.
+
+**Implementation Pattern (Python/Lambda Example):**
+
+```python
+# business_logic.py
+import requests
+
+def process_payment(order_id, amount):
+    response = requests.post("https://api.paymentgateway.com/charge", json={"amount": amount})
+    if response.status_code == 200:
+        return {"status": "success", "order": order_id}
+    raise Exception("Payment failed")
+
+# test_business_logic.py
+from unittest.mock import patch, Mock
+
+@patch("business_logic.requests.post")
+def test_process_payment_success(mock_post):
+    # Configure the mock to return a successful response
+    mock_response = Mock()
+    mock_response.status_code = 200
+    mock_post.return_value = mock_response
+
+    result = process_payment("order-123", 100)
+    
+    assert result["status"] == "success"
+    # Verify the external API was called with correct parameters
+    mock_post.assert_called_once_with(
+        "https://api.paymentgateway.com/charge", 
+        json={"amount": 100}
+    )
+```
+
+Instead of calling a third-party client directly inside your handler, encapsulate it. Then use unittest.mock or pytest-mock to replace it.
+
 ## 2.3 Testing applications using development endpoints
 
 ## 2.4 Application stack updates in existing environments
