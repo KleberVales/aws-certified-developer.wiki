@@ -1769,5 +1769,112 @@ Canary deployment | Supported | Do not assume REST API canary capabilities apply
 
 ## 2.4 Application stack updates in existing environments
 
+### 2.4.1 Overview
+
+This skill focuses on updating an application stack that has already been deployed to an environment, such as development, testing, or staging, without unnecessarily recreating the infrastructure or affecting other environments.
+
+The core exam concept is: AWS SAM deploys via CloudFormation, so updating an existing stack means updating the CloudFormation stack—you do not create a new stack or manually modify resources.
+
+The main AWS technologies and concepts to understand are:
+- AWS SAM (Serverless Application Model): Defines and deploys serverless application infrastructure.
+- AWS CloudFormation: Provisions and updates infrastructure using templates and stacks.
+- CloudFormation stacks: Represent deployed collections of AWS resources.
+- Parameters and parameter overrides: Allow the same template to be deployed with different environment-specific values.
+- SAM configuration files: Store deployment settings for different environments.
+- Change sets: Preview infrastructure changes before applying them.
+- Stack updates and rollback: Apply changes while managing deployment failures.
+
+Exam objective: Given an existing application deployed in multiple environments, understand how to update one environment using the same infrastructure template while preserving environment-specific configuration and avoiding unintended changes to other environments.
+
+### 2.4.2 AWS SAM and CloudFormation
+
+#### What is AWS SAM?
+
+AWS SAM is an open-source framework for building and deploying serverless applications on AWS.
+
+It simplifies the definition of resources such as:
+- AWS Lambda functions.
+- Amazon API Gateway APIs.
+- Amazon DynamoDB tables.
+- Amazon SQS queues.
+- Amazon SNS topics.
+- Event source mappings.
+
+SAM uses a template based on AWS CloudFormation.
+
+Example architecture:
+
+<img width="943" height="434" alt="Screenshot from 2026-12-06 09-24-03" src="https://github.com/user-attachments/assets/4fa6425c-bd41-4dd8-a5ff-687236f56648" />
+
+The important relationship is:
+- SAM defines the serverless application.
+- CloudFormation manages the infrastructure lifecycle.
+- A CloudFormation stack represents a deployed instance of the template.
+
+#### What is a CloudFormation stack?
+
+A CloudFormation stack is a collection of AWS resources managed as a single unit.
+
+For example, an application stack named orders-dev might contain:
+
+```text
+orders-dev
+    |
+    +-- Lambda function
+    |
+    +-- API Gateway API
+    |
+    +-- DynamoDB table
+    |
+    +-- SQS queue
+    |
+    +-- IAM execution role
+```
+
+You can update the stack by submitting a modified template.
+
+CloudFormation compares the desired configuration with the existing stack and determines which resources need to be created, updated, replaced, or deleted.
+
+Important: Updating a stack does not mean recreating every resource. CloudFormation attempts to modify only the resources affected by the template changes, according to each resource's update behavior.
+
+### 2.4.3 Deploying the same application to multiple environments
+
+A common deployment strategy is to use the same SAM template for development, staging, and production, but configure each environment independently.
+
+For example:
+
+<img width="953" height="304" alt="Screenshot from 2026-12-06 09-25-37" src="https://github.com/user-attachments/assets/e21f3154-5aff-4b6f-9530-862810dff559" />
+
+The same template defines the resources, but each environment can have different:
+- Stack names.
+- Database table names.
+- Lambda environment variables.
+- API configuration.
+- Resource sizes and capacity settings.
+- AWS accounts or Regions.
+- Deployment parameters.
+
+#### Why use separate stacks?
+
+A separate CloudFormation stack provides an independent deployment boundary.
+
+For example:
+
+Environment | Stack name | DynamoDB table
+-- | -- | --
+Development | orders-dev | orders-dev-table
+Staging | orders-staging | orders-staging-table
+Production | orders-prod | orders-prod-table
+
+This allows you to update staging without modifying the production stack.
+
+Important distinction:
+- Different stages of API Gateway can reference different API deployments.
+- Different CloudFormation stacks represent separate infrastructure deployments.
+- A SAM configuration environment selects deployment settings; it does not automatically create an isolated AWS environment unless the settings point to a separate stack/account/Region.
+
+### 2.4.4 AWS SAM
+
+### 2.4.5 CloudFormation
 ## 2.5 Testing event-driven applications
 
