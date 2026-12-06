@@ -1568,6 +1568,27 @@ Best Practice: Run your mock-based tests on every pull request (fast, cheap). Ru
 
 ## 2.3 Testing applications using development endpoints
 
+### 2.3.1 Overview
+
+This skill focuses on testing applications through dedicated development and testing endpoints before exposing changes to production users.
+
+A key AWS service for this skill is Amazon API Gateway. It allows you to create, configure, deploy, and manage APIs with separate stages such as:
+- dev – development and debugging.
+- test – automated integration testing.
+- staging – pre-production validation.
+- prod – production traffic.
+
+You should understand how API Gateway stages work, how deployments are associated with stages, how to configure stage-specific settings, and how to invoke development endpoints without affecting production.
+
+Exam objective: Given an application that uses API Gateway, identify how to expose and test a new API version in a development environment while keeping the production API isolated.
+
+### 2.3.2 Amazon API Gateway
+### 2.3.3 API Gateway stages
+### 2.3.4 Stage variables
+### 2.3.5 Testing API Gateway endpoints
+### 2.3.6 Canary deployments for API Gateway
+### 2.3.7 REST API vs. HTTP API deployment behavior
+
 ## 2.4 Application stack updates in existing environments
 
 ## 2.5 Testing event-driven applications
