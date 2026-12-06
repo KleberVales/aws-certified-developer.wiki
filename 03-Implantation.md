@@ -1517,6 +1517,31 @@ def test_process_payment_success(mock_post):
 
 Instead of calling a third-party client directly inside your handler, encapsulate it. Then use unittest.mock or pytest-mock to replace it.
 
+#### Simulating External APIs with API Gateway Mock Integrations
+
+If you need to provide a stub API endpoint for frontend or dependent teams to develop against before the real backend is ready, use Amazon API Gateway Mock Integrations .
+
+This feature generates a response directly from API Gateway without invoking any backend Lambda or HTTP endpoint. You configure the method's integration request and response mapping templates.
+
+Example: Return a fixed 200 response to unblock a frontend team.
+
+```json
+// Integration Request Mapping Template
+{
+  "statusCode": 200
+}
+```
+
+```json
+// Integration Response Mapping Template
+{
+  "statusCode": 200,
+  "message": "This is a mock response. Real backend not yet connected."
+}
+``` 
+
+You can also inject logic based on query parameters to simulate different status codes (e.g., 200 for internal scope, 403 for external) .
+
 ## 2.3 Testing applications using development endpoints
 
 ## 2.4 Application stack updates in existing environments
