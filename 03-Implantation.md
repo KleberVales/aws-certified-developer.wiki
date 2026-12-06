@@ -2160,3 +2160,7 @@ Replacement | Changes | New resource created; old resource normally deleted
 
 ## 2.5 Testing event-driven applications
 
+### 2.5.1 Understanding event-driven architecture
+
+### 2.5.2 AWS services used in event-driven architectures
+
