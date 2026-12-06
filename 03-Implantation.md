@@ -1875,6 +1875,163 @@ Important distinction:
 
 ### 2.4.4 AWS SAM
 
+AWS SAM (Serverless Application Model) is an open-source framework for building, testing, and deploying serverless applications on AWS. It consists of two main parts:
+
+- A template specification — a shorthand syntax that extends CloudFormation, purpose-built for serverless resources (Lambda, API Gateway, DynamoDB, SQS, etc.).
+- A CLI tool (sam) — commands for building, testing locally, and deploying those templates.
+
+#### I. Configure environments using AWS SAM
+
+There are two important ways to provide environment-specific configuration:
+1. Parameters in the SAM template.
+2. SAM CLI configuration environments in samconfig.toml.
+
+- a. Define parameters in template.yaml
+
+Suppose you have an application that uses DynamoDB.
+
+You can define a parameter for the table name:
+
+```yaml
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Parameters:
+  Environment:
+    Type: String
+    AllowedValues:
+      - dev
+      - staging
+      - prod
+
+Resources:
+  OrdersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub 'orders-${Environment}'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+  OrdersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: java21
+      Handler: com.example.OrderHandler::handleRequest
+      CodeUri: .
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref OrdersTable
+          ENVIRONMENT: !Ref Environment
+``` 
+
+Notice:
+- Environment is a CloudFormation parameter.
+- !Ref Environment retrieves its value.
+- !Sub builds a resource name using the parameter.
+- The Lambda function receives the table name through its environment variables.
+
+This allows one template to define multiple environments.
+
+- b. Deploy using parameter overrides
+
+You can specify a different parameter value when deploying each environment.
+
+Development:
+
+```bash
+sam deploy \
+  --stack-name orders-dev \
+  --parameter-overrides Environment=dev \
+  --capabilities CAPABILITY_IAM \
+  --resolve-s3
+```
+
+Staging:
+
+```bash
+sam deploy \
+  --stack-name orders-staging \
+  --parameter-overrides Environment=staging \
+  --capabilities CAPABILITY_IAM \
+  --resolve-s3
+```
+
+Production:
+
+```bash
+sam deploy \
+  --stack-name orders-prod \
+  --parameter-overrides Environment=prod \
+  --capabilities CAPABILITY_IAM \
+  --resolve-s3
+``` 
+
+The --parameter-overrides option supplies CloudFormation parameter values.
+
+Exam tip: If a question asks how to reuse the same SAM template with different environment-specific values, think about template parameters and parameter overrides.
+
+#### II. Updating an existing environment with AWS SAM
+
+Now let's focus on the central scenario of this skill.
+
+You already have an application deployed to staging:
+
+```text
+CloudFormation stack: orders-staging
+
+Resources:
+    OrdersFunction
+    OrdersTable
+    OrdersApi
+```
+
+You modify the application:
+- Add a new Lambda function.
+- Update the existing Lambda code.
+- Add a new API endpoint.
+- Change a DynamoDB configuration.
+
+You want to deploy these changes to the existing staging environment.
+
+- The deployment workflow
+
+<img width="846" height="482" alt="Screenshot from 2026-12-06 09-58-52" src="https://github.com/user-attachments/assets/f64deed2-b76f-4b99-b754-1d27bc911dde" />
+
+
 ### 2.4.5 CloudFormation
+
+AWS CloudFormation is a service that lets you model and provision your entire AWS infrastructure using a text file (a template). Instead of manually creating resources one by one, you describe what you want, and CloudFormation handles the provisioning, configuration, and dependencies for you.
+
+**Core Concepts: Templates and Stacks**
+
+The easiest way to understand CloudFormation is through its two main concepts:
+
+- Templates: These are your blueprints. They are text files (in JSON or YAML format) that declare the AWS resources you want (like EC2 instances, databases, or Lambda functions) and their properties . Because they are just text, you can store them in a version control system to track changes over time .
+
+- Stacks: When you submit a template to CloudFormation, it creates a "stack." A stack is a single unit that manages all the resources defined in that template as a group. If you delete the stack, CloudFormation deletes all the resources within it, making cleanup easy and reliable .
+
+#### I. CloudFormation change sets
+
+A change set lets you preview what CloudFormation intends to do before updating an existing stack.
+
+This is particularly important when updating staging or production infrastructure.
+
+- a. Why use change sets?
+
+Suppose you modify a DynamoDB table in your SAM template.
+
+You want to know whether CloudFormation will:
+Add a resource.  
+Modify a resource.  
+Delete a resource.  
+Replace an existing resource.
+
+A change set provides this preview.
+
 ## 2.5 Testing event-driven applications
 
