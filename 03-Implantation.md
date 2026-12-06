@@ -2164,3 +2164,19 @@ Replacement | Changes | New resource created; old resource normally deleted
 
 ### 2.5.2 AWS services used in event-driven architectures
 
+### 2.5.3 Testing Amazon SQS event-driven applications
+
+### 2.5.4 Testing Amazon SNS applications
+
+### 2.5.5 Testing Amazon EventBridge applications
+
+### 2.5.6 Testing AWS Lambda with event sources
+
+### 2.5.7 Testing Amazon Kinesis Data Streams
+
+### 2.5.8 Testing DynamoDB Streams
+
+### 2.5.9 Idempotency and duplicate event processing
+
+
+
