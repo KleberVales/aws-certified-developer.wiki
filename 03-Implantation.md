@@ -2210,5 +2210,100 @@ The most important AWS services for this skill are:
 
 ### 2.5.9 Idempotency and duplicate event processing
 
+In event-driven applications, idempotency means that processing the same event multiple times produces the same result as processing it once, while duplicate event processing is the phenomenon where the same event is delivered to and executed by a function multiple times. Because AWS's event sources (such as SQS, DynamoDB Streams, SNS) universally follow at-least-once delivery semantics, duplicate events are inevitable, so Lambda functions must be designed to be idempotent.
+
+#### At-least-once delivery
+
+Many AWS event integrations provide at-least-once delivery.
+
+This means an event may be delivered more than once.
+
+For example:
+
+```text
+SQS Message
+    |
+    v
+Lambda processes order 1001
+    |
+    v
+Database updated successfully
+    |
+    v
+Lambda crashes before message deletion
+    |
+    v
+SQS makes message visible again
+    |
+    v
+Lambda processes order 1001 again
+``` 
+
+If your application charges a customer's credit card twice, duplicate processing becomes a serious business problem.
+
+AWS recommends designing Lambda functions to be idempotent because event source mappings can process records more than once.
+
+#### What is idempotency?
+
+An operation is idempotent when executing it multiple times produces the same final result as executing it once.
+
+Example:
+
+```text
+First execution:
+Order 1001 -> PAID
+
+Second execution:
+Order 1001 -> PAID
+
+Third execution:
+Order 1001 -> PAID
+```
+
+The operation does not create another payment or another order update.
+
+#### Implementing idempotency
+
+A common approach is to use a unique event or business identifier.
+
+Example:
+
+```text
+Incoming Event
+      |
+      v
+Check eventId in database
+      |
+      +---- Already processed
+      |          |
+      |          v
+      |       Ignore event
+      |
+      +---- Not processed
+                 |
+                 v
+          Process business logic
+                 |
+                 v
+          Record eventId
+``` 
+
+Example Java 21 pseudocode:
+
+```java
+public void process(OrderCreatedEvent event) {
+
+    if (repository.existsByEventId(event.eventId())) {
+        return;
+    }
+
+    paymentService.process(event.orderId());
+
+    repository.saveProcessedEvent(event.eventId());
+}
+``` 
+
+This is a simplified illustration. In production, the business operation and recording of the processed event should be coordinated atomically where possible. Otherwise, a failure between those operations can still cause inconsistent results.
+
 
 
