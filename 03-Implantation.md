@@ -2745,6 +2745,14 @@ Where:
 
 ## 3.2 Deploy API resources across multiple environments
 
+### 3.2.1 Overview
+
+### 3.2.2 API Gateway Stages
+
+### 3.2.3 Stage Variables
+
+### 3.2.4 Automating Deployments with AWS SAM
+
 ## 3.3 Create application environments that use approved versions for integration testing
 
 ## 3.4 Infrastructure as Code (IaC)
