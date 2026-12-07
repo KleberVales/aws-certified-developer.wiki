@@ -2747,7 +2747,62 @@ Where:
 
 ### 3.2.1 Overview
 
+Deploying API resources across multiple environments means creating isolated deployment targets (stages) for development, testing, and production, each with its own configuration, backend integrations, and lifecycle. For the DVA-C02 exam, you must understand how API Gateway stages work, how to use stage variables to differentiate environments, and how to automate multi-environment deployments using IaC tools like AWS SAM and CloudFormation.
+
+**Key AWS concepts**
+
+Concept | Purpose
+-- | --
+API Gateway Stage | Represents a named deployment environment.
+API Deployment | A snapshot of API configuration deployed to a stage.
+Stage Variables | Configuration values that can change depending on the stage.
+Custom Domain | Provides a friendly domain name for an API.
+Base Path Mapping / API Mapping | Routes a custom domain path to a specific API stage.
+AWS SAM | Defines and deploys serverless APIs and their supporting resources.
+CloudFormation | Automates infrastructure deployment across environments.
+
+
 ### 3.2.2 API Gateway Stages
+
+A stage is a named, logical reference to the lifecycle state of your API (e.g., dev, test, prod). Each stage is a snapshot of your API configuration that clients can invoke via a unique URL .
+
+Amazon API Gateway supports deploying an API to multiple stages.
+
+Each stage represents a separately accessible deployment of the API.
+
+Example architecture:
+
+<img width="949" height="615" alt="Screenshot from 2026-12-07 16-07-58" src="https://github.com/user-attachments/assets/bb1b1e8c-610b-47e3-9836-f95601d6fe0e" />
+
+#### CLI Example (HTTP API):
+
+```bash
+# Create a deployment
+aws apigatewayv2 create-deployment --api-id abc123 --region us-east-1
+
+# Create a new stage associated with that deployment
+aws apigatewayv2 create-stage --api-id abc123 --deployment-id fedcba \
+  --stage-name prod --region us-east-1
+
+# Update an existing stage to point to a new deployment
+aws apigatewayv2 update-stage --api-id abc123 --stage-name prod \
+  --deployment-id newdep456 --region us-east-1
+```
+
+#### REST API vs. HTTP API – Deployment Differences
+
+AWS API Gateway supports REST APIs and HTTP APIs. Both support stages, but there are important differences.
+
+Feature | REST API | HTTP API
+-- | -- | --
+Stages | Supported | Supported
+Named stages | Supported | Supported
+$default stage | No | Yes
+Automatic deployment | Not the standard behavior | Supported
+Stage variables | Supported | Supported
+API caching | Supported | Not supported
+Canary deployments | Supported | Not supported
+
 
 ### 3.2.3 Stage Variables
 
