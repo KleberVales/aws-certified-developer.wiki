@@ -2251,7 +2251,95 @@ Testing scenarios:
 - Verify that duplicate processing does not create duplicate business operations.
 - Test a visibility timeout that is too short for the processing duration.
 
+#### Dead-letter queues (DLQs)
+
+A DLQ stores messages that cannot be successfully processed after a configured number of receives.
+
+Example:
+
+```text
+Orders Queue
+     |
+     v
+Lambda Consumer
+     |
+     +---- Success ----> Delete message
+     |
+     +---- Failure ----> Retry
+                              |
+                              v
+                      Maximum receives reached
+                              |
+                              v
+                         Dead-letter Queue
+``` 
+
+The SQS redrive policy defines:
+- maxReceiveCount: how many receives are allowed before moving a message to the DLQ.
+- deadLetterTargetArn: the destination DLQ.
+
+Example configuration:
+
+```json
+{
+  "maxReceiveCount": 3,
+  "deadLetterTargetArn": "arn:aws:sqs:us-east-1:123456789012:orders-dlq"
+}
+``` 
+
 ### 2.5.4 Testing Amazon SNS applications
+
+#### Understanding SNS
+
+Amazon Simple Notification Service (SNS) is a publish/subscribe messaging service.
+
+A producer publishes a message to a topic. SNS distributes that message to subscribed endpoints.
+
+Common subscribers include:
+- Amazon SQS queues.
+- AWS Lambda functions.
+- HTTPS endpoints.
+- Email endpoints.
+- SMS endpoints.
+
+Example: An order is created and multiple services need to react to the event.
+
+```text
+                 Order Service
+                      |
+                      | Publish
+                      v
+                  SNS Topic
+                      |
+          +-----------+-----------+
+          |           |           |
+          v           v           v
+        SQS          Lambda      Email
+     Inventory     Notification  Customer
+      Service        Service
+``` 
+
+This pattern is called fan-out.
+
+#### Testing SNS
+
+Publish a message:
+
+```bash
+aws sns publish \
+  --topic-arn arn:aws:sns:us-east-1:123456789012:orders \
+  --message '{"orderId":"1001","status":"CREATED"}'
+```
+
+Check the response for a MessageId. This confirms that SNS accepted the publish request, not that every subscriber completed its processing.
+
+To test the complete workflow:
+1. Publish a test message.
+2. Verify that the expected subscribers receive it.
+3. Verify that each consumer processes it correctly.
+4. Simulate a subscriber failure.
+5. Verify retry and failure handling.
+6. Inspect the appropriate logs and metrics.
 
 ### 2.5.5 Testing Amazon EventBridge applications
 
