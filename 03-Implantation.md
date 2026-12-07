@@ -2803,10 +2803,129 @@ Stage variables | Supported | Supported
 API caching | Supported | Not supported
 Canary deployments | Supported | Not supported
 
-
 ### 3.2.3 Stage Variables
 
+Stage variables are key-value pairs associated with an API Gateway stage.
+
+They allow the same API configuration to use different backend resources depending on the environment.
+
+Think of stage variables as environment-specific configuration values.
+
+#### Example: Different Lambda functions
+
+Suppose you have two Lambda functions:
+
+```text
+customer-service-dev
+customer-service-prod
+``` 
+
+You want the same API Gateway resource to invoke different Lambda functions depending on the stage.
+
+Configure the following stage variables:
+
+Stage | Variable | Value
+-- | -- | --
+dev | lambdaFunction | customer-service-dev
+prod | lambdaFunction | customer-service-prod
+
+
 ### 3.2.4 Automating Deployments with AWS SAM
+
+AWS Serverless Application Model (SAM) simplifies the deployment of serverless applications.
+
+It allows you to define API Gateway resources, Lambda functions, permissions and other AWS resources using Infrastructure as Code.
+
+You can use the same SAM template to deploy your application to different environments.
+
+#### Example SAM template
+
+Consider the following template:
+
+```yaml
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Parameters:
+  Environment:
+    Type: String
+    AllowedValues:
+      - dev
+      - test
+      - prod
+
+Resources:
+
+  CustomerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub customer-service-${Environment}
+      Runtime: python3.12
+      Handler: app.lambda_handler
+      CodeUri: src/
+      Environment:
+        Variables:
+          ENVIRONMENT: !Ref Environment
+
+  CustomerApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: !Ref Environment
+
+  CustomerFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref CustomerFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub
+        - arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/*/GET/customers
+        - ApiId: !Ref CustomerApi
+
+  CustomerApiGet:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub customer-api-handler-${Environment}
+      Runtime: python3.12
+      Handler: app.lambda_handler
+      CodeUri: src/
+      Events:
+        GetCustomers:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CustomerApi
+            Path: /customers
+            Method: GET
+``` 
+
+This illustrates how a parameter can determine the environment name and stage.
+
+For example:
+
+```bash
+sam deploy \
+    --stack-name customer-api-dev \
+    --parameter-overrides Environment=dev \
+    --capabilities CAPABILITY_IAM
+```
+
+For testing:
+
+```bash
+sam deploy \
+    --stack-name customer-api-test \
+    --parameter-overrides Environment=test \
+    --capabilities CAPABILITY_IAM
+```
+
+For production:
+
+```bash
+sam deploy \
+    --stack-name customer-api-prod \
+    --parameter-overrides Environment=prod \
+    --capabilities CAPABILITY_IAM
+``` 
 
 ## 3.3 Create application environments that use approved versions for integration testing
 
