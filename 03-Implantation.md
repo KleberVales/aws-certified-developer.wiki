@@ -2495,6 +2495,67 @@ This is a simplified illustration. In production, the business operation and rec
 
 ## 3.1 Application testing events
 
+### 3.1.1 Overview
+
+Application test events are predefined inputs used to validate application behavior without requiring a complete production deployment or real users.
+
+In AWS, test events commonly consist of JSON payloads that simulate requests, messages, or other events received by application components.
+
+They help developers verify:
+- Application logic and business rules.
+- Input validation and error handling.
+- Integration with AWS services.
+- Event-driven application behavior.
+- Compatibility with different event sources.
+
+Main AWS services and tools:
+
+Service / Tool | Purpose
+-- | --
+AWS Lambda | Execute functions using test event payloads.
+Amazon API Gateway | Test API requests and integrations.
+AWS SAM | Build and locally test serverless applications.
+AWS CLI | Invoke Lambda functions with JSON payloads.
+Amazon EventBridge | Generate events to test event-driven applications.
+
+### 3.1.2 AWS Lambda – Creating Test Events
+
+AWS Lambda allows developers to create and execute test events directly from the Lambda console.
+
+A test event is a JSON document representing the input received by a Lambda function.
+
+#### Example: Testing a Lambda function
+
+Consider a Lambda function that processes customer registration requests.
+
+Example Lambda function (Python):
+
+```python
+import json
+
+def lambda_handler(event, context):
+
+    name = event.get("name")
+    email = event.get("email")
+
+    if not name or not email:
+        return {
+            "statusCode": 400,
+            "body": json.dumps({
+                "message": "Name and email are required"
+            })
+        }
+
+    return {
+        "statusCode": 200,
+        "body": json.dumps({
+            "message": "Customer registered",
+            "name": name,
+            "email": email
+        })
+    }
+``` 
+
 ## 3.2 Deploy API resources across multiple environments
 
 ## 3.3 Create application environments that use approved versions for integration testing
