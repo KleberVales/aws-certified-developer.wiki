@@ -2491,5 +2491,20 @@ public void process(OrderCreatedEvent event) {
 
 This is a simplified illustration. In production, the business operation and recording of the processed event should be coordinated atomically where possible. Otherwise, a failure between those operations can still cause inconsistent results.
 
+# 3. Automate deployment tests
+
+## 3.1 Application testing events
+
+## 3.2 Deploy API resources across multiple environments
+
+## 3.3 Create application environments that use approved versions for integration testing
+
+## 3.4 Infrastructure as Code (IaC)
+
+## 3.5 Manage environments across individual AWS services
+
+## 3.6 Amazon Q Developer to generate automated tests
+
+
 
 
