@@ -2603,6 +2603,146 @@ def lambda_handler(event, context):
     action = event["action"]
 ``` 
 
+#### API Gateway event
+
+When API Gateway invokes Lambda through a proxy integration, Lambda receives an event containing HTTP request information.
+
+Example (API Gateway REST API proxy event):
+
+```json
+{
+    "resource": "/customers",
+    "path": "/customers",
+    "httpMethod": "POST",
+    "headers": {
+        "Content-Type": "application/json"
+    },
+    "body": "{\"name\":\"John\",\"email\":\"john@example.com\"}",
+    "isBase64Encoded": false
+}
+```
+
+Notice that the customer data is inside the body property.
+
+The Lambda function must extract and parse it:
+
+```python
+import json
+
+def lambda_handler(event, context):
+
+    body = json.loads(event["body"])
+
+    name = body["name"]
+    email = body["email"]
+
+    return {
+        "statusCode": 200,
+        "body": json.dumps({
+            "message": "Customer received",
+            "name": name
+        })
+    }
+```
+
+Exam tip: If the question describes API Gateway proxy integration, don't assume that the Lambda event is simply the request body. It usually contains HTTP metadata, query parameters, headers, path parameters, and a body.
+
+#### Amazon SQS event
+
+When SQS triggers Lambda, the event contains a Records array.
+
+```json
+{
+    "Records": [
+        {
+            "messageId": "12345",
+            "body": "{\"orderId\":1001,\"status\":\"CREATED\"}",
+            "eventSource": "aws:sqs"
+        }
+    ]
+}
+```
+
+The function processes the messages:
+
+```python
+def lambda_handler(event, context):
+
+    for record in event["Records"]:
+        message = json.loads(record["body"])
+        order_id = message["orderId"]
+
+        print(f"Processing order {order_id}")
+```
+
+#### Amazon S3 event
+
+When an object is uploaded to an S3 bucket and triggers Lambda, the event contains information about the bucket and object.
+
+```json
+{
+    "Records": [
+        {
+            "eventSource": "aws:s3",
+            "eventName": "ObjectCreated:Put",
+            "s3": {
+                "bucket": {
+                    "name": "my-upload-bucket"
+                },
+                "object": {
+                    "key": "documents/file.pdf"
+                }
+            }
+        }
+    ]
+}
+```
+
+The Lambda function can extract the bucket and object key:
+
+```python
+def lambda_handler(event, context):
+
+    for record in event["Records"]:
+        bucket = record["s3"]["bucket"]["name"]
+        key = record["s3"]["object"]["key"]
+
+        print(f"Bucket: {bucket}, Object: {key}")
+``` 
+
+### 3.1.4 Generating test events with AWS SAM
+
+AWS Serverless Application Model (SAM) provides tools to generate sample event payloads and invoke Lambda functions locally.
+
+This is particularly useful when developing serverless applications.
+
+#### Generate an API Gateway event
+
+Command:
+
+```bash
+sam local generate-event apigateway http-api-proxy \
+    > events/apigateway_event.json
+``` 
+
+This generates a sample JSON event representing an API Gateway HTTP API proxy request.
+
+You can modify the generated JSON to represent your application's test scenario.
+
+#### Invoke Lambda locally
+
+Command:
+
+```bash
+sam local invoke CustomerFunction \
+    --event events/apigateway_event.json
+``` 
+
+Where:
+- CustomerFunction is the logical ID of the function in the SAM template.
+- --event specifies the JSON event file.
+
+
 ## 3.2 Deploy API resources across multiple environments
 
 ## 3.3 Create application environments that use approved versions for integration testing
