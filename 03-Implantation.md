@@ -2162,7 +2162,39 @@ Replacement | Changes | New resource created; old resource normally deleted
 
 ### 2.5.1 Understanding event-driven architecture
 
+An event-driven architecture (EDA) is a software architecture in which components communicate by producing and consuming events.
+
+An event represents something that has happened in the system.
+
+Examples:
+- An order was created.
+- A payment was approved.
+- A customer was registered.
+- A file was uploaded to Amazon S3.
+- An inventory item was updated.
+
+Instead of one service directly calling another service and waiting for a response, the producer publishes an event. Another component processes that event independently.
+
+#### Main components
+
+<img width="945" height="506" alt="Screenshot from 2026-12-07 10-50-58" src="https://github.com/user-attachments/assets/8708b46b-680e-4cb5-b042-089203c22886" />
+
+Component | Responsibility
+-- | --
+Producer | Creates and publishes events
+Event | Describes something that happened
+Broker | Receives and routes events or messages
+Consumer | Receives and processes events
+Event source | The service or resource that generates events
+Target | The destination that receives an event
+DLQ | Stores messages or events that could not be processed successfully
+
 ### 2.5.2 AWS services used in event-driven architectures
+
+The most important AWS services for this skill are:
+
+<img width="931" height="772" alt="Screenshot from 2026-12-07 10-53-03" src="https://github.com/user-attachments/assets/18325569-efce-4891-acba-243b316f5b73" />
+
 
 ### 2.5.3 Testing Amazon SQS event-driven applications
 
