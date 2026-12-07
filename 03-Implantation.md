@@ -2343,6 +2343,51 @@ To test the complete workflow:
 
 ### 2.5.5 Testing Amazon EventBridge applications
 
+#### Understanding EventBridge
+
+Amazon EventBridge is a serverless event bus that receives events and routes them to targets based on rules.
+
+An event generally contains:
+- source: identifies the event source.
+- detail-type: describes the event category.
+- detail: contains event-specific information.
+- time: event timestamp.
+- resources: related resources.
+
+Example event:
+
+```json
+{
+  "Source": "com.example.orders",
+  "DetailType": "OrderCreated",
+  "Detail": "{\"orderId\":\"1001\",\"status\":\"CREATED\"}",
+  "EventBusName": "orders-event-bus"
+}
+``` 
+
+#### EventBridge architecture
+
+```text
+Event Producer
+      |
+      v
+Event Bus
+      |
+      v
+Event Rule
+      |
+      | Event pattern matches
+      v
+Target
+      |
+      +---- Lambda
+      +---- SQS
+      +---- SNS
+      +---- Step Functions
+```
+
+The rule determines which events should be delivered to which targets.
+
 ### 2.5.6 Testing AWS Lambda with event sources
 
 ### 2.5.7 Testing Amazon Kinesis Data Streams
