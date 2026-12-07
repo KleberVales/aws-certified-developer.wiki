@@ -2556,6 +2556,53 @@ def lambda_handler(event, context):
     }
 ``` 
 
+Create a test event with the following JSON:
+
+```json
+{
+    "name": "John",
+    "email": "john@example.com"
+}
+```
+
+Expected result:
+
+```json
+{
+    "statusCode": 200,
+    "body": "{\"message\": \"Customer registered\", \"name\": \"John\", \"email\": \"john@example.com\"}"
+}
+```
+
+The Lambda console sends the JSON payload to the function and displays the execution result.
+
+### 3.1.3 Understanding the JSON event structure
+
+One of the most important concepts for the AWS exam is that the event JSON structure depends on the service invoking Lambda.
+
+Lambda does not receive the same JSON structure from every AWS service.
+
+For example:
+
+#### Direct invocation
+
+When you invoke Lambda directly with a custom payload:
+
+```json
+{
+    "customerId": 123,
+    "action": "CREATE"
+}
+``` 
+
+Your handler receives the same structure:
+
+```python
+def lambda_handler(event, context):
+    customer_id = event["customerId"]
+    action = event["action"]
+``` 
+
 ## 3.2 Deploy API resources across multiple environments
 
 ## 3.3 Create application environments that use approved versions for integration testing
