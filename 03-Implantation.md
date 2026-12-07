@@ -2198,6 +2198,59 @@ The most important AWS services for this skill are:
 
 ### 2.5.3 Testing Amazon SQS event-driven applications
 
+#### Understanding SQS
+
+Amazon Simple Queue Service (SQS) allows producers to send messages to a queue. Consumers retrieve and process those messages.
+
+There are two main queue types:
+
+Feature | Standard queue | FIFO queue
+-- | -- | --
+Throughput | Very high | Supports ordering and deduplication
+Message ordering | Best-effort | Strict within a message group
+Delivery | At least once | Designed for exactly-once processing semantics within its deduplication window
+Duplicate messages | Possible | Deduplication reduces duplicates during its deduplication interval
+Typical use | Independent background tasks | Ordered transactions or workflows
+
+Important: FIFO deduplication does not guarantee that your entire application processes a business operation exactly once. Consumers should still be idempotent.
+
+#### Visibility timeout
+
+When a consumer receives a message, SQS temporarily hides it from other consumers.
+
+This period is called the visibility timeout.
+
+```text
+1. Message is sent to SQS
+          |
+          v
+2. Consumer receives message
+          |
+          v
+3. Message becomes invisible
+          |
+          v
+4. Consumer processes message
+          |
+          v
+5. Consumer deletes message
+          |
+          v
+6. Message is permanently removed
+```
+
+What happens if processing fails?
+- If the consumer does not delete the message, it becomes visible again after the visibility timeout.
+- Another consumer can receive and process it.
+- The same message may therefore be processed more than once.
+
+Testing scenarios:
+- Process a message successfully.
+- Simulate a consumer crash before deleting the message.
+- Verify that the message becomes available again.
+- Verify that duplicate processing does not create duplicate business operations.
+- Test a visibility timeout that is too short for the processing duration.
+
 ### 2.5.4 Testing Amazon SNS applications
 
 ### 2.5.5 Testing Amazon EventBridge applications
