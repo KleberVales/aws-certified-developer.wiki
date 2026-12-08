@@ -3339,6 +3339,75 @@ You can manage the resources through the stack rather than creating each one man
 
 Important: If you delete a stack, CloudFormation generally deletes the resources it manages, subject to deletion policies, retention settings, and resource-specific behavior.
 
+#### CloudFormation deployment and stack management
+
+CloudFormation can be used directly through the AWS Console, AWS CLI, SDKs, and CI/CD pipelines.
+
+I. Creating a stack
+
+Using the AWS CLI:
+
+```bash
+aws cloudformation create-stack \
+    --stack-name my-application \
+    --template-body file://template.yaml \
+    --region us-east-1
+``` 
+
+This creates a CloudFormation stack based on the template.
+
+II. Updating a stack
+
+When you modify the template, you can update the stack:
+
+```bash
+aws cloudformation update-stack \
+    --stack-name my-application \
+    --template-body file://template.yaml
+```
+
+CloudFormation compares the desired template with the current stack configuration and applies the required changes.
+
+III. Deleting a stack
+
+```bash
+aws cloudformation delete-stack \
+    --stack-name my-application
+```
+
+CloudFormation attempts to delete the stack and its managed resources, subject to retention policies and resource-specific behavior.
+
+IV. CloudFormation rollback
+
+If a stack creation or update fails, CloudFormation can roll back the operation.
+
+For example:
+
+```text
+Update stack
+     |
+     v
+Create new resources
+     |
+     v
+Resource creation fails
+     |
+     v
+Rollback
+     |
+     v
+Restore previous stack state
+```
+
+This helps maintain infrastructure consistency.
+
+Important concepts:
+- ROLLBACK_COMPLETE: Stack creation failed and rollback completed.
+- UPDATE_ROLLBACK_COMPLETE: Stack update failed and rollback completed.
+- UPDATE_COMPLETE: Stack update succeeded.
+
+For certain failures, you may need to inspect events and resolve the underlying problem before retrying.
+
 ### 3.4.3 AWS Serverless Application Model (AWS SAM)
 
 <img width="903" height="111" alt="Screenshot from 2026-12-08 10-55-35" src="https://github.com/user-attachments/assets/a79d739a-35f9-4d49-a63a-6bd4d42d48d2" />
@@ -3400,6 +3469,57 @@ Transform: AWS::Serverless-2016-10-31
 It tells CloudFormation to process the template using the AWS SAM transform.
 
 Without this transform, CloudFormation would not recognize SAM-specific resource types such as AWS::Serverless::Function.
+
+#### AWS SAM CLI – Building, Testing, and Deploying
+
+The AWS SAM CLI is a command-line tool that helps developers develop and deploy serverless applications.
+
+It provides commands to:
+- Initialize projects.
+- Build applications.
+- Validate templates.
+- Test applications locally.
+- Package deployment artifacts.
+- Deploy CloudFormation stacks.
+
+I. Installing and initializing a SAM project
+
+Create a new project:
+
+```bash
+sam init
+``` 
+
+This command starts an interactive project initialization process.
+
+You can choose a runtime, application template, and package type.
+
+For example, you could create a Java application.
+
+II. Validate the template
+
+```bash
+sam validate
+```
+
+Validates the SAM template structure and syntax.
+
+For additional validation using AWS:
+
+```bash
+sam validate --lint
+``` 
+
+This uses cfn-lint to check the template against CloudFormation rules.
+
+III. Build the application
+
+```bash
+sam build
+``` 
+
+<img width="945" height="509" alt="Screenshot from 2026-12-08 11-05-01" src="https://github.com/user-attachments/assets/73326c1a-a350-4279-8cac-1f1ce2ab6ece" />
+
 
 ### 3.4.4 Deploying the same infrastructure across multiple environments
 
