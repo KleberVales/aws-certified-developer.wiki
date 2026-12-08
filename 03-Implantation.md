@@ -3744,14 +3744,167 @@ Tracing | Optional | Enabled | Enabled
 
 ### 3.6.1 Overview
 
+Amazon Q Developer is an AI-powered assistant for software development. It can help developers create, understand, improve, and test application code.
+
+For the AWS Certified Developer – Associate exam, focus on how Amazon Q Developer can help you:
+- Generate unit tests for application code.
+- Generate test cases for different scenarios.
+- Identify edge cases and potential bugs.
+- Explain existing code and suggest test coverage improvements.
+- Accelerate test development inside an IDE.
+
+Key concept: Amazon Q Developer assists developers in generating tests, but the developer remains responsible for reviewing, validating, and executing those tests.
+
 ### 3.6.2 What is Amazon Q Developer?
+
+Amazon Q Developer is a generative AI assistant designed to support the software development lifecycle.
+
+It integrates with development environments such as:
+- Visual Studio Code.
+- JetBrains IDEs, including IntelliJ IDEA.
+- AWS Management Console.
+- Command-line development workflows.
+
+It can assist with tasks such as:
+
+Capability | Description
+-- | --
+Code generation | Generate code from natural-language instructions.
+Code explanation | Explain existing code and its behavior.
+Code transformation | Refactor or modify existing code.
+Test generation | Generate unit tests and test cases.
+Debugging assistance | Help identify possible causes of errors.
+Documentation | Generate explanations and documentation.
+
+For this exam objective, the most important capability is test generation.
 
 ### 3.6.3 How Amazon Q Developer Generates Unit Tests
 
+Amazon Q Developer can analyze source code in your IDE and generate unit tests based on the code's behavior.
+
+The test-generation workflow can:
+1. Analyze the selected source file or code.
+2. Identify methods and possible test scenarios.
+3. Generate unit tests.
+4. Add the tests to the appropriate test file in the project.
+5. Help identify and correct errors in generated tests.
+6. Let the developer review and accept or reject the proposed changes.
+
+The feature is available through supported IDE integrations, including Visual Studio Code and JetBrains IDEs.
+
+**How to use it**
+
+In the IDE:
+1. Open your project.
+2. Open the Amazon Q Developer chat panel.
+3. Select the source code or file you want to test.
+4. Invoke the test-generation feature.
+
+The feature was originally documented and commonly demonstrated using the /test command. Current documentation refers to it as unit test generation or Generate tests. 
+
+Example prompt:
+
+```text
+/test Generate unit tests for OrderService.java.
+Cover successful operations, invalid input, null values,
+boundary conditions, and exception scenarios.
+```
+
+You can also select a method or class and use the IDE's Amazon Q Generate tests action.
+
 ### 3.6.4 Example: Java and JUnit 5
+
+Imagine a Spring Boot application with the following service:
+
+**OrderService.java**
+
+```java
+public class OrderService {
+
+    public double calculateTotal(double price, int quantity) {
+
+        if (price < 0 || quantity < 0) {
+            throw new IllegalArgumentException("Invalid values");
+        }
+
+        return price * quantity;
+    }
+}
+```
+
+You can ask Amazon Q Developer:
+
+```text
+Generate JUnit 5 unit tests for OrderService.
+
+Include:
+- A valid price and quantity.
+- Zero quantity.
+- Zero price.
+- Negative price.
+- Negative quantity.
+- Boundary conditions.
+
+Use descriptive test method names.
+``` 
+
+Amazon Q might generate tests similar to these:
+
+**OrderServiceTest.java**
+
+```java
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class OrderServiceTest {
+
+    private final OrderService service = new OrderService();
+
+    @Test
+    void shouldCalculateTotal() {
+        double result = service.calculateTotal(10.0, 3);
+
+        assertEquals(30.0, result);
+    }
+
+    @Test
+    void shouldReturnZeroWhenQuantityIsZero() {
+        double result = service.calculateTotal(10.0, 0);
+
+        assertEquals(0.0, result);
+    }
+
+    @Test
+    void shouldReturnZeroWhenPriceIsZero() {
+        double result = service.calculateTotal(0.0, 3);
+
+        assertEquals(0.0, result);
+    }
+
+    @Test
+    void shouldThrowExceptionWhenPriceIsNegative() {
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> service.calculateTotal(-10.0, 2)
+        );
+    }
+
+    @Test
+    void shouldThrowExceptionWhenQuantityIsNegative() {
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> service.calculateTotal(10.0, -2)
+        );
+    }
+}
+```
+
+The important point is that Amazon Q helps create the test code. You still need to review the generated assertions and execute the tests to verify that they correctly validate the intended behavior.
 
 ### 3.6.5 Amazon Q Developer in the Software Testing Lifecycle
 
+Amazon Q Developer can support the testing process, but it does not replace the complete testing infrastructure.
 
-
+<img width="931" height="508" alt="Screenshot from 2026-12-08 13-40-07" src="https://github.com/user-attachments/assets/b1ef0012-35c2-4ee0-911f-968496f95d76" />
 
