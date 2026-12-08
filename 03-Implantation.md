@@ -3908,3 +3908,229 @@ Amazon Q Developer can support the testing process, but it does not replace the 
 
 <img width="931" height="508" alt="Screenshot from 2026-12-08 13-40-07" src="https://github.com/user-attachments/assets/b1ef0012-35c2-4ee0-911f-968496f95d76" />
 
+# 4. Deploy the code using AWS Continuous Integration and Continuous Delivery (CI/CD) services
+
+## 4.1 Lambda deployment package options
+
+### 4.1.1 Overview
+
+This topic focuses on the two fundamental ways to package and deploy your function code: .zip file archives and container images. You must understand the key differences, constraints, and configuration requirements for each.
+
+### 4.1.2 What is a Lambda Deployment Package?
+
+A Lambda deployment package contains the application code and everything required to execute the function.
+
+It can include:
+- Application source code.
+- Runtime dependencies and libraries.
+- Configuration files.
+- Supporting resources.
+- Native binaries, when compatible with the Lambda execution environment.
+
+AWS Lambda supports two primary deployment package formats:
+1. .zip file archive
+2. Container image
+
+<img width="1002" height="497" alt="Screenshot from 2026-12-08 14-54-47" src="https://github.com/user-attachments/assets/f6928c8a-2dbf-4318-a3c1-6f85a83773fb" />
+
+### 4.1.3 Option 1 – ZIP Deployment Package
+
+A ZIP deployment package is the traditional way to deploy Lambda functions.
+
+You create a .zip archive containing your function code and its dependencies, then upload it to Lambda.
+
+#### Package structure
+
+For example, a Python function:
+
+```text
+my-lambda/
+├── lambda_function.py
+├── requirements.txt
+└── requests/
+    ├── __init__.py
+    └── ...
+```
+
+For Java, the package usually contains a JAR file:
+
+```text
+my-lambda.zip
+└── lib/
+    ├── application.jar
+    └── dependency.jar
+```
+
+Java applications can also use a shaded or uber JAR containing application dependencies.
+
+Important: Lambda needs to find the handler and dependencies in the expected package structure.
+
+#### Deployment size limits
+
+These are important exam numbers:
+
+Limit | Maximum size
+-- | --
+Direct upload through Lambda API/SDK | 50 MB zipped
+Direct upload through Lambda console | 50 MB zipped
+ZIP package contents | 250 MB unzipped
+ZIP package + attached layers | 250 MB unzipped
+
+If the ZIP file exceeds 50 MB, upload it to Amazon S3 and reference the S3 object when deploying.
+
+For example:
+
+```bash
+# Upload package to S3
+aws s3 cp function.zip s3://my-lambda-artifacts/
+
+# Deploy package from S3
+aws lambda update-function-code \
+  --function-name my-function \
+  --s3-bucket my-lambda-artifacts \
+  --s3-key function.zip
+```
+
+The S3 bucket must be in the same AWS Region as the Lambda function.
+
+#### Lambda Layers
+
+A Lambda Layer is a ZIP archive containing additional code, libraries, or other dependencies that can be shared across multiple Lambda functions.
+
+Instead of packaging the same dependencies inside every function, you can place them in a layer.
+
+<img width="905" height="529" alt="Screenshot from 2026-12-08 14-59-04" src="https://github.com/user-attachments/assets/0c9adb3b-59d8-4797-ad82-8e45a7fefe81" />
+
+Example:
+
+Imagine you have three Lambda functions:
+- customer-function
+- order-function
+- payment-function
+
+All three use the same logging library.
+
+Without Layers:
+
+```text
+customer-function.zip
+├── customer.py
+└── logging-library/
+
+order-function.zip
+├── order.py
+└── logging-library/
+
+payment-function.zip
+├── payment.py
+└── logging-library/
+```
+
+With Layers:
+
+```text
+Lambda Layer
+└── logging-library/
+
+customer-function.zip
+└── customer.py
+
+order-function.zip
+└── order.py
+
+payment-function.zip
+└── payment.py
+```
+
+#### Each function references the shared layer.
+
+Important Lambda Layer limitations:
+- A function can use up to 5 layers.
+- Layers are versioned.
+- You can share layers across functions and accounts.
+- The combined unzipped size of the function package and its layers cannot exceed 250 MB.
+- Layers are supported by ZIP-based Lambda functions, not container-image functions.
+
+### 4.1.4 Option 2 – Container Image Deployment Package
+
+AWS Lambda also supports deploying functions as container images.
+
+Instead of uploading a ZIP archive, you build a Docker-compatible container image containing:
+- Application code.
+- Runtime.
+- Dependencies.
+- Supporting libraries.
+- Operating system components.
+
+You then push the image to Amazon Elastic Container Registry (Amazon ECR), and Lambda uses that image to execute the function.
+
+#### Deployment architecture
+
+<img width="1246" height="662" alt="Screenshot from 2026-12-08 15-02-29" src="https://github.com/user-attachments/assets/dd617a32-1d45-4e54-ba17-7a95dc24a87d" />
+
+The deployment workflow:
+1. Write application code.
+2. Create a Dockerfile.
+3. Build the container image.
+4. Push the image to Amazon ECR.
+5. Create or update the Lambda function using the image URI.
+
+Example:
+
+```bash
+# Build image
+docker build -t my-lambda .
+
+# Authenticate Docker with ECR
+aws ecr get-login-password --region us-east-1 | \
+docker login --username AWS --password-stdin \
+123456789012.dkr.ecr.us-east-1.amazonaws.com
+
+# Tag image
+docker tag my-lambda:latest \
+123456789012.dkr.ecr.us-east-1.amazonaws.com/my-lambda:latest
+
+# Push image to ECR
+docker push \
+123456789012.dkr.ecr.us-east-1.amazonaws.com/my-lambda:latest
+```
+
+Then configure Lambda to use the image:
+
+```bash
+aws lambda create-function \
+  --function-name my-lambda \
+  --package-type Image \
+  --code ImageUri=123456789012.dkr.ecr.us-east-1.amazonaws.com/my-lambda:latest \
+  --role arn:aws:iam::123456789012:role/lambda-execution-role
+```
+
+#### Container image size limit
+
+Deployment format | Maximum size
+-- | --
+ZIP package (unzipped) | 250 MB
+Container image (uncompressed) | 10 GB
+
+
+Container images support significantly larger deployment packages.
+## 4.2 API Gateway stages and custom domains
+
+## 4.3 Update existing IaC templates
+
+## 4.4 Manage application environments using AWS services
+
+## 4.5 Deployment strategies
+
+## 4.6 Commit code to a repository to invoke build, test, and deploy actions
+
+## 4.7 Orchestrated workflows to deploy code to different environments
+
+## 4.8 Application rollbacks using existing deployment strategies
+
+## 4.9 Labels and branches for version and release management
+
+## 4.10 Existing runtime configurations to create dynamic deployments
+
+## 4.11 Configure deployment strategies for application releases
+
