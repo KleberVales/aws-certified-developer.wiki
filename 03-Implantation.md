@@ -3242,6 +3242,52 @@ When to use it: When deploying containerized microservices to multiple isolated 
 
 ## 3.4 Infrastructure as Code (IaC)
 
+### 3.4.1 Overview
+
+Infrastructure as Code (IaC) is the practice of defining, provisioning, and managing infrastructure through code instead of manually creating resources using the AWS Management Console.
+
+Instead of manually creating resources such as:
+- AWS Lambda functions.
+- Amazon API Gateway APIs.
+- Amazon DynamoDB tables.
+- Amazon S3 buckets.
+- IAM roles and policies.
+- Amazon SQS queues.
+- Amazon SNS topics.
+
+You describe the desired infrastructure in a template, and AWS automatically provisions the resources.
+
+The two main technologies covered by this exam objective are:
+1. AWS CloudFormation
+2. AWS Serverless Application Model (AWS SAM)
+
+#### Why use Infrastructure as Code?
+
+Consider a Java Spring Boot application that uses:
+- API Gateway.
+- Lambda.
+- DynamoDB.
+- S3.
+- IAM roles.
+
+You could create every resource manually through the AWS Console. However, this approach introduces problems:
+- Manual configuration errors.
+- Difficulty reproducing environments.
+- Inconsistent DEV, TEST, and PROD infrastructure.
+- Difficult infrastructure version control.
+- Time-consuming deployments.
+
+With IaC, you define the infrastructure once and deploy it repeatedly.
+
+<img width="950" height="522" alt="Screenshot from 2026-12-08 10-30-12" src="https://github.com/user-attachments/assets/8ea2048f-08eb-4968-8d7d-11085feeebd3" />
+
+
+### 3.4.2 AWS CloudFormation
+
+### 3.4.3 AWS Serverless Application Model (AWS SAM)
+
+### 3.4.4 Deploying the same infrastructure across multiple environments
+
 ## 3.5 Manage environments across individual AWS services
 
 ## 3.6 Amazon Q Developer to generate automated tests
