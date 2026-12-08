@@ -2931,6 +2931,30 @@ sam deploy \
 
 ### 3.3.1 Overview
 
+The objective of this skill is to understand how to create isolated application environments and control which application versions are deployed to each environment.
+
+In a typical software development lifecycle, applications move through multiple environments:
+- Development (DEV): Developers implement and test new features.
+- Testing (TEST): QA teams execute automated and integration tests.
+- Staging (STG): A production-like environment used for final validation.
+- Production (PROD): The environment serving real customers.
+
+The main principle is:
+
+Integration tests should run against an approved application version, not necessarily the latest version available.
+
+For example:
+1. Developer deploys version 1.0.0 to DEV.
+2. Version 1.0.0 passes initial tests.
+3. Version 1.0.0 is promoted to TEST.
+4. Integration tests validate the application and its dependencies.
+5. Once approved, the same version is promoted to STAGING and eventually PROD.
+
+This approach provides consistency, traceability, and safer deployments.
+
+<img width="949" height="712" alt="Screenshot from 2026-12-08 09-41-16" src="https://github.com/user-attachments/assets/2db3e6d8-3d89-40c1-810f-7954e2763984" />
+
+
 ### 3.3.2 AWS Lambda Aliases
 
 ### 3.3.3 Container Image Tags
