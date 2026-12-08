@@ -2929,6 +2929,16 @@ sam deploy \
 
 ## 3.3 Create application environments that use approved versions for integration testing
 
+### 3.3.1 Overview
+
+### 3.3.2 AWS Lambda Aliases
+
+### 3.3.3 Container Image Tags
+
+### 3.3.4 AWS Amplify Branches
+
+### 3.3.5 AWS Copilot Environments
+
 ## 3.4 Infrastructure as Code (IaC)
 
 ## 3.5 Manage environments across individual AWS services
