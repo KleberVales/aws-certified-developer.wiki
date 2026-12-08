@@ -3600,6 +3600,146 @@ Important: The resources are not automatically shared just because they originat
 
 ## 3.5 Manage environments across individual AWS services
 
+### 3.5.1 Overview
+
+This skill focuses on managing different application environments within individual AWS services, especially when the same application needs separate configurations for:
+- Development (DEV): Development and debugging.
+- Testing (TEST): Integration and automated testing.
+- Production (PROD): Serving real users.
+
+The key concept is that AWS services often provide their own mechanisms for separating environments.
+
+For example, Amazon API Gateway supports stages, which allow you to deploy different versions of an API to different environments.
+
+Other AWS services provide different mechanisms, such as:
+- Lambda versions and aliases.
+- S3 bucket separation.
+- DynamoDB table separation.
+- Systems Manager Parameter Store.
+- AWS Secrets Manager.
+- Amazon RDS databases.
+- CloudWatch logging and monitoring.
+
+The objective is to understand how to configure, deploy, and manage these environments without allowing development or testing changes to interfere with production.
+
+#### Why separate environments?
+
+Imagine you are developing a Java Spring Boot application with the following architecture:
+
+<img width="945" height="340" alt="Screenshot from 2026-12-08 13-00-53" src="https://github.com/user-attachments/assets/25661cfd-a324-4551-9d0d-c7ee4c6fe37f" />
+
+Without environment separation, a developer testing a new feature could accidentally:
+- Modify production data.
+- Break a production API.
+- Change production configurations.
+- Expose test endpoints to customers.
+- Deploy an unfinished application version.
+
+Separating environments allows you to test changes safely before production deployment.
+
+### 3.5.2 Amazon API Gateway – Stages
+
+<img width="882" height="105" alt="Screenshot from 2026-12-08 13-01-30" src="https://github.com/user-attachments/assets/5bb05f07-a852-4ccc-965f-357e4a57354e" />
+
+This is the most important service for this exam objective.
+
+Amazon API Gateway allows you to create, publish, monitor, and manage APIs.
+
+A stage represents a named reference to a deployment of an API.
+
+You can create multiple stages for the same API, such as:
+
+```text
+API: OrdersAPI
+
+    |
+    |-- Stage: dev
+    |
+    |-- Stage: test
+    |
+    |-- Stage: prod
+```
+
+Each stage can have its own:
+- Deployment.
+- Endpoint URL.
+- Stage variables.
+- Logging configuration.
+- Throttling settings.
+- Cache configuration.
+- Monitoring settings.
+
+### 3.5.3 API Gateway Stage Variables
+
+Stage variables are key-value pairs that allow you to configure different values for each API Gateway stage.
+
+They are particularly useful when different environments need to invoke different backend resources.
+
+For example, you have a Lambda function called OrderProcessor.
+
+You want:
+- DEV to invoke the development Lambda function.
+- TEST to invoke the testing Lambda function.
+- PROD to invoke the production Lambda function.
+
+Instead of creating completely different APIs, you can use stage variables.
+
+#### Example: Different Lambda functions per environment
+
+Configure the following stage variables:
+
+Stage | Variable | Value
+-- | -- | --
+DEV | lambdaFunction | OrderProcessor-Dev
+TEST | lambdaFunction | OrderProcessor-Test
+PROD | lambdaFunction | OrderProcessor-Prod
+
+In the API Gateway integration configuration, reference the variable:
+
+```text
+${stageVariables.lambdaFunction}
+```
+
+This allows the integration to resolve to a different Lambda function depending on the stage.
+
+Conceptually:
+
+<img width="952" height="268" alt="Screenshot from 2026-12-08 13-05-50" src="https://github.com/user-attachments/assets/36cebf8f-7821-46cd-9f46-1a5d778d4333" />
+
+### 3.5.4 API Gateway Stage Configuration
+
+Each API Gateway stage can have its own configuration.
+
+This is important because DEV, TEST, and PROD do not necessarily require the same operational settings.
+
+#### Logging and monitoring
+
+API Gateway supports CloudWatch logging.
+
+You can configure:
+- Execution logging.
+- Access logging.
+- Log levels.
+- Metrics.
+- Tracing integrations.
+
+For example:
+
+Setting | DEV | TEST | PROD
+-- | -- | -- | --
+Execution logging | INFO | INFO | ERROR
+Access logging | Enabled | Enabled | Enabled
+Detailed metrics | Optional | Enabled | Enabled
+Tracing | Optional | Enabled | Enabled
+
+### 3.5.5 Managing environments across AWS Lambda
+
+### 3.5.6 Managing environments across Amazon S3
+
+### 3.5.7 Managing environments across Amazon DynamoDB
+
+### 3.5.8 Managing environments across Amazon RDS
+
 ## 3.6 Amazon Q Developer to generate automated tests
 
 
