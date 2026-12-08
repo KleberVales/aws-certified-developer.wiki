@@ -2962,14 +2962,186 @@ AWS provides several services and mechanisms to implement this strategy. The exa
 
 Let's understand each one.
 
-
 ### 3.3.2 AWS Lambda Aliases
+
+<img width="834" height="103" alt="Screenshot from 2026-12-08 09-44-11" src="https://github.com/user-attachments/assets/f02df1ca-bb00-4fd8-9005-fae65e2a7c14" />
+
+An AWS Lambda function can have multiple published versions.
+
+Each published version is an immutable snapshot of the function code and configuration (with some qualifications for external dependencies and service configuration).
+
+For example:
+
+Version | Description
+-- | --
+$LATEST | Latest unpublished changes
+1 | First published version
+2 | Second published version
+3 | Third published version
+
+A Lambda alias is a named pointer to a specific published version.
+
+Think of an alias as an environment reference.
+
+Example:
+
+Alias | Points to
+-- | --
+dev | Version 3
+test | Version 2
+prod | Version 1
+
+This allows different environments to invoke different versions of the same Lambda function.
+
+**How aliases work**
+
+<img width="808" height="498" alt="Screenshot from 2026-12-08 09-46-55" src="https://github.com/user-attachments/assets/f1838229-b92d-4dd8-9363-2dede71335c1" />
+
+Suppose you have a Lambda function called:
+
+OrderProcessor
+
+You publish three versions:
+- Version 1: Initial implementation.
+- Version 2: Improved order processing.
+- Version 3: New payment integration.
+
+`You can configure:`
+
+```text
+OrderProcessor
+    |
+    |-- Version 1
+    |-- Version 2
+    |-- Version 3
+    |
+    |-- dev  --> Version 3
+    |-- test --> Version 2
+    |-- prod --> Version 1
+``` 
+The TEST environment can continue using version 2 while developers work on version 3.
 
 ### 3.3.3 Container Image Tags
 
+<img width="913" height="106" alt="Screenshot from 2026-12-08 09-49-14" src="https://github.com/user-attachments/assets/2d40f867-b840-4172-b75c-9996cddfe8e4" />
+
+Containerized applications are commonly deployed using Docker images.
+
+An image contains the application and its runtime dependencies.
+
+For example:
+
+```text
+order-service:1.0.0
+order-service:1.1.0
+order-service:latest
+```
+
+A container image tag identifies a particular image in a container registry.
+
+AWS services such as Amazon ECS, Amazon EKS, and AWS App Runner can use container images stored in Amazon ECR.
+
+**Using tags for different environments**
+
+Imagine an application called order-service.
+
+You build and push images to Amazon ECR:
+
+```text
+order-service:1.0.0
+order-service:1.1.0
+order-service:1.2.0
+``` 
+
+You can deploy different image versions to different environments:
+
+Environment | Image
+-- | --
+DEV | order-service:1.2.0
+TEST | order-service:1.1.0
+PROD | order-service:1.0.0
+
+This allows TEST and PROD to continue using approved versions while development progresses.
+
 ### 3.3.4 AWS Amplify Branches
 
+<img width="791" height="105" alt="Screenshot from 2026-12-08 09-52-14" src="https://github.com/user-attachments/assets/9f41db2e-684a-445d-a9da-3178ddbc9682" />
+
+AWS Amplify provides tools to build, deploy, and host web applications.
+
+One of its important capabilities is branch-based deployments.
+
+Amplify can connect to a Git repository, such as GitHub, and automatically create separate deployment environments for different Git branches.
+
+**How branch-based environments work**
+
+Imagine a GitHub repository with the following branches:
+
+```text
+main
+develop
+feature/payment
+``` 
+
+You can configure Amplify to deploy each branch independently.
+
+Git branch | Amplify environment | Purpose
+-- | -- | --
+develop | DEV | Development and initial testing
+main | PROD | Production
+feature/payment | Preview | Testing a new feature
+
+<img width="561" height="523" alt="Screenshot from 2026-12-08 09-53-54" src="https://github.com/user-attachments/assets/a5b7a98a-86b2-4911-a1b3-03cc4bc22bd1" />
+
+Each branch can have its own deployment URL.
+
+For example:
+
+```text
+develop:
+https://develop.example.amplifyapp.com
+
+main:
+https://main.example.amplifyapp.com
+
+feature/payment:
+https://feature-payment.example.amplifyapp.com
+``` 
+
+When developers push changes to a connected branch, Amplify can automatically build and deploy the application.
+
+This enables continuous integration and continuous deployment (CI/CD).
+
+**Pull request previews**
+
+One particularly useful feature is Pull Request Preview.
+
+Suppose a developer creates a pull request:
+
+```text
+feature/payment → develop
+``` 
+
+Amplify can automatically create a temporary deployment for that pull request.
+
+The QA team can access the preview URL and test the proposed changes before merging them.
+
+Workflow:
+1. Developer creates a feature branch.
+2. Developer pushes changes.
+3. Developer opens a pull request.
+4. Amplify builds a preview environment.
+5. QA performs integration and acceptance testing.
+6. The pull request is approved and merged.
+7. Amplify deploys the updated target branch.
+
+<img width="914" height="354" alt="Screenshot from 2026-12-08 09-59-17" src="https://github.com/user-attachments/assets/ec95e70e-ff31-401e-8a8d-dec1db0208c7" />
+
+
 ### 3.3.5 AWS Copilot Environments
+
+<img width="891" height="106" alt="Screenshot from 2026-12-08 10-04-58" src="https://github.com/user-attachments/assets/7b7f1ac6-552e-408f-8002-1475241d49fb" />
+
 
 ## 3.4 Infrastructure as Code (IaC)
 
