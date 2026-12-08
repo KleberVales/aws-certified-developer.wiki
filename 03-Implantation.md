@@ -3561,7 +3561,42 @@ Outputs:
 
   BucketName:
     Value: !Ref ApplicationBucket
+```
 
+The same template can create different environments.
+
+Deploy DEV:
+
+```bash
+aws cloudformation create-stack \
+    --stack-name my-app-dev \
+    --template-body file://template.yaml \
+    --parameters ParameterKey=Environment,ParameterValue=dev
+``` 
+
+Deploy TEST:
+
+```bash
+aws cloudformation create-stack \
+    --stack-name my-app-test \
+    --template-body file://template.yaml \
+    --parameters ParameterKey=Environment,ParameterValue=test
+``` 
+
+Deploy PROD:
+
+```bash
+aws cloudformation create-stack \
+    --stack-name my-app-prod \
+    --template-body file://template.yaml \
+    --parameters ParameterKey=Environment,ParameterValue=prod
+```
+
+<img width="947" height="205" alt="Screenshot from 2026-12-08 11-14-31" src="https://github.com/user-attachments/assets/84473c8f-f1ee-42bf-80ad-2eda31142168" />
+
+Each stack has its own resources and lifecycle.
+
+Important: The resources are not automatically shared just because they originate from the same template. Each stack creates its own resources, unless you explicitly reference shared resources.
 
 ## 3.5 Manage environments across individual AWS services
 
