@@ -3523,6 +3523,46 @@ sam build
 
 ### 3.4.4 Deploying the same infrastructure across multiple environments
 
+One of the main reasons to use IaC is to deploy consistent infrastructure across DEV, TEST, and PROD.
+
+You can reuse the same template and customize its configuration using CloudFormation Parameters.
+
+#### Using Parameters
+
+Consider this template:
+
+```yaml
+
+AWSTemplateFormatVersion: '2010-09-09'
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - test
+      - prod
+
+Resources:
+  ApplicationBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "my-app-${Environment}-${AWS::AccountId}-${AWS::Region}"
+
+  ApplicationQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "my-app-${Environment}-queue"
+
+Outputs:
+  EnvironmentName:
+    Value: !Ref Environment
+
+  BucketName:
+    Value: !Ref ApplicationBucket
+
+
 ## 3.5 Manage environments across individual AWS services
 
 ## 3.6 Amazon Q Developer to generate automated tests
