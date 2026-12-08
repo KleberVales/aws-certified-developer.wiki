@@ -3284,7 +3284,122 @@ With IaC, you define the infrastructure once and deploy it repeatedly.
 
 ### 3.4.2 AWS CloudFormation
 
+<img width="901" height="105" alt="Screenshot from 2026-12-08 10-44-24" src="https://github.com/user-attachments/assets/657a3a80-222c-4048-9a7e-b6d71445a520" />
+
+AWS CloudFormation is an AWS service that allows you to model and provision AWS resources using templates.
+
+CloudFormation supports templates written in:
+- YAML.
+- JSON.
+
+You define the resources and their configuration. CloudFormation handles provisioning and managing the resources.
+
+**How CloudFormation works**
+
+The basic workflow is:
+1. Create a CloudFormation template.
+2. Upload or provide the template to AWS.
+3. Create a CloudFormation stack.
+4. CloudFormation provisions the defined resources.
+5. Update the template when infrastructure changes.
+6. CloudFormation applies the changes to the stack.
+
+<img width="960" height="474" alt="Screenshot from 2026-12-08 10-47-19" src="https://github.com/user-attachments/assets/3e276d87-547a-4f3e-8a81-08bd56b37fab" />
+
+**What is a CloudFormation stack?**
+
+A stack is a collection of AWS resources managed together by CloudFormation.
+
+For example, imagine an application that requires:
+- One Lambda function.
+- One IAM role.
+- One DynamoDB table.
+- One API Gateway API.
+
+You define these resources in a CloudFormation template.
+
+When you deploy the template, CloudFormation creates a stack containing those resources.
+
+```text
+CloudFormation Template
+        |
+        v
+   Stack: my-application
+        |
+        |-- Lambda Function
+        |
+        |-- IAM Role
+        |
+        |-- DynamoDB Table
+        |
+        |-- API Gateway
+``` 
+
+You can manage the resources through the stack rather than creating each one manually.
+
+Important: If you delete a stack, CloudFormation generally deletes the resources it manages, subject to deletion policies, retention settings, and resource-specific behavior.
+
 ### 3.4.3 AWS Serverless Application Model (AWS SAM)
+
+<img width="903" height="111" alt="Screenshot from 2026-12-08 10-55-35" src="https://github.com/user-attachments/assets/a79d739a-35f9-4d49-a63a-6bd4d42d48d2" />
+
+AWS Serverless Application Model (SAM) is an open-source framework provided by AWS for building, testing, and deploying serverless applications.
+
+SAM simplifies the development and deployment of serverless applications by providing:
+- A simplified syntax for defining serverless resources.
+- Local development and testing capabilities.
+- Integration with AWS CloudFormation.
+- Commands to package and deploy serverless applications.
+
+SAM is particularly useful when working with:
+- AWS Lambda.
+- Amazon API Gateway.
+- Amazon DynamoDB.
+- Amazon S3.
+- Amazon SQS.
+- Amazon SNS.
+- EventBridge.
+
+#### CloudFormation vs. SAM
+
+This distinction is very important.
+
+AWS CloudFormation | AWS SAM
+-- | --
+General-purpose IaC service | Framework focused on serverless applications
+Supports a broad range of AWS resources | Simplifies serverless resource definitions
+Uses YAML or JSON | Uses YAML or JSON
+Defines infrastructure directly | Adds simplified serverless resource types
+Provisions resources using stacks | Uses CloudFormation to provision resources
+
+Important: SAM is not a replacement for CloudFormation. SAM extends CloudFormation through a transform that converts SAM-specific syntax into CloudFormation resources.
+
+#### The SAM template structure
+
+A SAM template usually contains:
+
+```yaml
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Description: My serverless application
+
+Resources:
+  # Serverless resources
+
+Outputs:
+  # Deployment outputs
+``` 
+
+The most important declaration is:
+
+```yaml
+Transform: AWS::Serverless-2016-10-31
+``` 
+
+It tells CloudFormation to process the template using the AWS SAM transform.
+
+Without this transform, CloudFormation would not recognize SAM-specific resource types such as AWS::Serverless::Function.
 
 ### 3.4.4 Deploying the same infrastructure across multiple environments
 
