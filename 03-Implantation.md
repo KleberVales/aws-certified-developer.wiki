@@ -3142,6 +3142,103 @@ Workflow:
 
 <img width="891" height="106" alt="Screenshot from 2026-12-08 10-04-58" src="https://github.com/user-attachments/assets/7b7f1ac6-552e-408f-8002-1475241d49fb" />
 
+AWS Copilot is a command-line tool designed to simplify the deployment and management of containerized applications on AWS.
+
+It helps developers deploy applications and manage infrastructure using AWS services, particularly:
+- Amazon ECS.
+- AWS Fargate.
+- AWS App Mesh (for supported architectures).
+- Amazon ECR.
+- AWS CloudFormation.
+
+An important concept in Copilot is the environment.
+
+A Copilot environment represents an isolated deployment environment for an application.
+
+For example:
+
+```text
+Application: my-store
+
+    |
+    |-- Environment: dev
+    |       |
+    |       |-- Frontend service
+    |       |-- Order service
+    |       |-- Product service
+    |
+    |-- Environment: test
+    |       |
+    |       |-- Frontend service
+    |       |-- Order service
+    |       |-- Product service
+    |
+    |-- Environment: prod
+            |
+            |-- Frontend service
+            |-- Order service
+            |-- Product service
+``` 
+
+Each environment has its own deployed resources and configuration.
+
+**Creating environments with Copilot**
+
+First, initialize an application:
+
+```bash
+copilot init
+``` 
+
+Create a development environment:
+
+```bash
+copilot env init --name dev
+```
+
+Deploy the environment:
+
+```bash
+copilot env deploy --name dev
+```
+
+Create a test environment:
+
+```bash
+copilot env init --name test
+``` 
+
+Deploy it:
+
+```bash
+copilot env deploy --name test
+```
+
+You can deploy application services to a specific environment:
+
+```bash
+copilot svc deploy \
+    --name orders \
+    --env test
+``` 
+
+#### Why use AWS Copilot?
+
+Without Copilot, developers would need to configure several AWS resources manually.
+
+Copilot simplifies the process by generating and managing infrastructure using CloudFormation.
+
+It also provides a consistent workflow for deploying containerized applications across environments.
+
+Remember:
+- AWS Copilot is a CLI tool for containerized applications.
+- Copilot environments represent isolated deployment environments.
+- You can create DEV, TEST, and PROD environments.
+- Services can be deployed to specific environments.
+- Copilot uses CloudFormation to provision and manage infrastructure.
+
+When to use it: When deploying containerized microservices to multiple isolated environments, particularly on Amazon ECS and AWS Fargate.
+
 
 ## 3.4 Infrastructure as Code (IaC)
 
