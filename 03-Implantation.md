@@ -2954,6 +2954,14 @@ This approach provides consistency, traceability, and safer deployments.
 
 <img width="949" height="712" alt="Screenshot from 2026-12-08 09-41-16" src="https://github.com/user-attachments/assets/2db3e6d8-3d89-40c1-810f-7954e2763984" />
 
+AWS provides several services and mechanisms to implement this strategy. The exam specifically mentions:
+1. AWS Lambda aliases.
+2. Container image tags.
+3. AWS Amplify branches.
+4. AWS Copilot environments.
+
+Let's understand each one.
+
 
 ### 3.3.2 AWS Lambda Aliases
 
