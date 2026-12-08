@@ -4112,8 +4112,18 @@ Deployment format | Maximum size
 ZIP package (unzipped) | 250 MB
 Container image (uncompressed) | 10 GB
 
-
 Container images support significantly larger deployment packages.
+
+#### Container image requirements
+
+Some important requirements:
+- Images must be stored in Amazon ECR.
+- Lambda supports Linux container images.
+- Images must use a supported image manifest format.
+- Lambda container images must target a single architecture (x86_64 or arm64).
+- You must provide a compatible runtime interface client when using an OS-only or alternative base image.
+- Lambda container images do not support Lambda Layers.
+
 ## 4.2 API Gateway stages and custom domains
 
 ## 4.3 Update existing IaC templates
