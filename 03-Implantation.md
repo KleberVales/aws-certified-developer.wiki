@@ -3742,6 +3742,16 @@ Tracing | Optional | Enabled | Enabled
 
 ## 3.6 Amazon Q Developer to generate automated tests
 
+### 3.6.1 Overview
+
+### 3.6.2 What is Amazon Q Developer?
+
+### 3.6.3 How Amazon Q Developer Generates Unit Tests
+
+### 3.6.4 Example: Java and JUnit 5
+
+### 3.6.5 Amazon Q Developer in the Software Testing Lifecycle
+
 
 
 
