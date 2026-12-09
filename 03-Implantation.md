@@ -4295,10 +4295,143 @@ You can expose:
 
 ```text
 https://api.mystore.com
+```
+
+This is especially useful for production applications.
+
+<img width="929" height="452" alt="Screenshot from 2026-12-09 08-34-01" src="https://github.com/user-attachments/assets/04501e50-6529-47ad-b92b-f705f310319b" />
+
+#### How custom domains work
+
+To configure a custom domain, you generally need:
+1. A registered domain name.
+2. An SSL/TLS certificate.
+3. An API Gateway custom domain configuration.
+4. An API mapping connecting the domain to an API stage.
+5. A DNS record directing traffic to the API Gateway domain.
+
+Let's examine each component.
+
+#### AWS Certificate Manager (ACM)
+
+API Gateway uses SSL/TLS certificates to secure communication through HTTPS.
+
+You can use AWS Certificate Manager (ACM) to request or import a certificate.
+
+Example:
+
+```text
+api.mystore.com
+```
+
+The certificate enables clients to establish secure HTTPS connections.
+
+<img width="801" height="483" alt="Screenshot from 2026-12-09 08-36-07" src="https://github.com/user-attachments/assets/66b19def-abb3-400d-a371-5c6b975b0c38" />
+
+Important:
+- The certificate must cover the custom domain name.
+- For Regional API Gateway custom domains, the certificate must be in the same AWS Region as the API Gateway domain.
+- For Edge-Optimized REST API custom domains, the ACM certificate must be in us-east-1 (N. Virginia).
+
+Exam trap: An Edge-Optimized API can be deployed in another Region, but its ACM certificate must be created in us-east-1.
 
 ### 4.2.5 API Mappings (Base Path Mappings)
 
+Creating a custom domain is not enough. You must connect the custom domain to an API and a stage.
+
+This is done through API mappings.
+
+An API mapping associates:
+- A custom domain name.
+- An API.
+- A stage.
+- Optionally, a path (mapping key).
+
+#### Example
+
+Imagine your company has two APIs:
+- Orders API.
+- Customers API.
+
+You want to expose both through one custom domain.
+
+<img width="1487" height="875" alt="Screenshot from 2026-12-09 08-37-55" src="https://github.com/user-attachments/assets/db4bbc9a-a629-47e4-a734-95bf342736aa" />
+
+You can configure:
+
+Custom domain | Mapping path | API | Stage
+-- | -- | -- | --
+api.mystore.com | orders | Orders API | prod
+api.mystore.com | customers | Customers API | prod
+
+The resulting URLs:
+
+```text
+https://api.mystore.com/orders
+https://api.mystore.com/customers
+```
+API Gateway routes requests to the corresponding API and stage.
+
+#### API versioning with mappings
+
+You can also use mappings to expose different API versions.
+
+Example:
+
+Mapping path | API stage
+-- | --
+v1 | Orders API – v1
+v2 | Orders API – v2
+
+Result:
+
+```text
+https://api.mystore.com/v1/orders
+https://api.mystore.com/v2/orders
+```
+
 ### 4.2.6 DNS Configuration with Amazon Route 53
+
+After creating your custom domain and API mapping, you need to configure DNS so clients can resolve your domain to API Gateway.
+
+Amazon Route 53 is AWS's DNS service.
+
+For example:
+
+```text
+api.mystore.com
+       |
+       v
+Amazon Route 53
+       |
+       v
+API Gateway custom domain
+       |
+       v
+API mapping
+       |
+       v
+Orders API - prod
+```
+
+#### DNS records
+
+For a custom domain, you generally configure:
+- An Alias record in Route 53 pointing to the API Gateway custom domain target.
+- Alternatively, a CNAME record where appropriate.
+
+An Alias record is an AWS-specific DNS feature that can point a domain or subdomain to supported AWS resources.
+
+Important distinction:
+
+Service | Responsibility
+-- | --
+ACM | SSL/TLS certificates
+API Gateway | Custom domains and API mappings
+Route 53 | DNS resolution
+CloudFront | Global edge distribution for Edge-Optimized endpoints
+
+You can use an external DNS provider instead of Route 53, provided it supports the required DNS configuration.
 
 ## 4.3 Update existing IaC templates
 
