@@ -4126,6 +4126,79 @@ Some important requirements:
 
 ## 4.2 API Gateway stages and custom domains
 
+### 4.2.1 Overview
+
+This skill tests your understanding of how API Gateway manages API lifecycle states (stages) and how to expose those stages through user-friendly URLs (custom domains). 
+
+### 4.2.2 What is an API Gateway Stage?
+
+An API Gateway stage is a named reference to a particular deployment of an API.
+
+Think of a stage as an environment where a specific version of your API is published and accessible.
+
+For example, imagine you are developing an e-commerce application with an API Gateway in front of your Java Spring Boot microservices.
+
+You might have three stages:
+
+- dev – Development environment.
+- test – Testing environment.
+- prod – Production environment.
+
+<img width="911" height="477" alt="Screenshot from 2026-12-09 08-24-19" src="https://github.com/user-attachments/assets/43911dae-6b00-4a91-abc1-a54e7811c6cc" />
+
+Each stage can have its own:
+- Deployment version.
+- Stage variables.
+- Logging configuration.
+- Monitoring configuration.
+- Throttling settings.
+- Cache settings (REST APIs).
+- Canary deployment configuration (REST APIs).
+
+#### API Gateway deployment vs stage
+
+These concepts are particularly important for the exam.
+
+Deployment: A snapshot of your API configuration that is published and made available for invocation.
+
+Stage: A named reference to a deployment.
+
+Example:
+
+```text
+API Gateway
+    |
+    |-- Deployment v1
+    |       |
+    |       +-- Stage: dev
+    |
+    |-- Deployment v2
+            |
+            +-- Stage: test
+            |
+            +-- Stage: prod
+```
+
+Multiple stages can reference the same deployment.
+
+For example:
+
+```text
+Deployment v2
+    |
+    |-- test
+    |
+    +-- prod
+```
+
+### 4.2.3 Stage Configuration
+
+### 4.2.4 Custom Domain Names
+
+### 4.2.5 API Mappings (Base Path Mappings)
+
+### 4.2.6 DNS Configuration with Amazon Route 53
+
 ## 4.3 Update existing IaC templates
 
 ## 4.4 Manage application environments using AWS services
