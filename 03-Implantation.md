@@ -4437,6 +4437,8 @@ You can use an external DNS provider instead of Route 53, provided it supports t
 
 ### 4.3.1 Overview
 
+this topic focus is on understanding template structure, the relationship between SAM and CloudFormation, and the deployment mechanics that validate your updates (change sets, capabilities, rollback behavior).
+
 ### 4.3.2 What is Infrastructure as Code (IaC)?
 
 ### 4.3.3 AWS CloudFormation
