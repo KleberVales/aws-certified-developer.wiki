@@ -4191,9 +4191,110 @@ Deployment v2
     +-- prod
 ```
 
+If you modify your API configuration, you generally need to create a new deployment for the changes to become available through a stage.
+
+Important: Updating an API configuration does not automatically update the existing deployment snapshot.
+
+For REST APIs, you must redeploy the API to the desired stage.
+
+#### Default API URL
+
+When you deploy an API, API Gateway generates a default invocation URL.
+
+For a REST API:
+
+```text
+https://{api-id}.execute-api.{region}.amazonaws.com/{stage}
+```
+
+Example:
+
+```text
+https://abc123.execute-api.us-east-1.amazonaws.com/prod
+```
+
 ### 4.2.3 Stage Configuration
 
+Each stage can have different configurations, allowing you to manage application environments independently.
+
+#### Stage settings
+
+For REST APIs, important stage settings include:
+
+Setting | Purpose
+-- | --
+Logging | Send execution logs to CloudWatch Logs
+Metrics | Publish API metrics to CloudWatch
+Throttling | Control request rates
+Caching | Cache backend responses
+Stage variables | Define environment-specific values
+Canary settings | Gradually test a new deployment
+
+For example:
+
+```text
+API Gateway
+    |
+    |-- dev
+    |    |-- Logging: Enabled
+    |    |-- Throttling: 100 req/sec
+    |    |-- Cache: Disabled
+    |
+    |-- prod
+         |-- Logging: Enabled
+         |-- Throttling: 1000 req/sec
+         |-- Cache: Enabled
+```
+
+These are illustrative values, not AWS default limits.
+
+Exam scenario: Your development API needs detailed logging, while production requires caching and different throttling settings. Configure different settings for each stage instead of creating separate APIs.
+
+#### Stage variables
+
+Stage variables are key-value pairs associated with a stage.
+
+They work similarly to environment variables and allow the same API configuration to use different backend resources depending on the stage.
+
+Example:
+
+```text
+Stage: dev
+
+lambdaFunction = orders-dev
+```
+
+```text
+Stage: prod
+
+lambdaFunction = orders-prod
+```
+
+You can reference a stage variable in a Lambda integration:
+
+```text
+${stageVariables.lambdaFunction}
+```
+
+Conceptually:
+
+<img width="911" height="477" alt="Screenshot from 2026-12-09 08-31-50" src="https://github.com/user-attachments/assets/83f65b71-9bc1-4dac-915d-a65e20fa65cd" />
+
+
 ### 4.2.4 Custom Domain Names
+
+A custom domain name allows you to replace the default API Gateway URL with a domain that is easier to remember and more professional.
+
+Instead of exposing:
+
+```text
+https://abc123.execute-api.us-east-1.amazonaws.com/prod
+```
+
+You can expose:
+
+```text
+https://api.mystore.com
 
 ### 4.2.5 API Mappings (Base Path Mappings)
 
