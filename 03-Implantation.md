@@ -4435,6 +4435,16 @@ You can use an external DNS provider instead of Route 53, provided it supports t
 
 ## 4.3 Update existing IaC templates
 
+### 4.3.1 Overview
+
+### 4.3.2 What is Infrastructure as Code (IaC)?
+
+### 4.3.3 AWS CloudFormation
+
+### 4.3.4 AWS Serverless Application Model (AWS SAM)
+
+### 4.3.5 Parameters and Conditions for Multiple Environments
+
 ## 4.4 Manage application environments using AWS services
 
 ## 4.5 Deployment strategies
