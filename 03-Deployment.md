@@ -4449,6 +4449,20 @@ this topic focus is on understanding template structure, the relationship betwee
 
 ## 4.4 Manage application environments using AWS services
 
+### 4.4.1 Overview
+
+### 4.4.2 Application Environment Management
+
+### 4.4.3 AWS Systems Manager Parameter Store
+
+### 4.4.4 AWS Secrets Manager
+
+### 4.4.5 AWS AppConfig
+
+### 4.4.6 AWS CodeDeploy – Managing Deployment Environments
+
+### 4.4.7 AWS Elastic Beanstalk Environments
+
 ## 4.5 Deployment strategies
 
 ## 4.6 Commit code to a repository to invoke build, test, and deploy actions
