@@ -46,6 +46,10 @@
 
 ## 1.1 Architectural patterns
 
+### 1.1.1 Monolith
+### 1.1.2 Modular monolith
+### 1.1.3 Microservice
+
 ## 1.2 Stateful and stateless
 
 ## 1.3 Tightly coupled and loosely coupled components
