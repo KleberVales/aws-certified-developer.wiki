@@ -50,6 +50,13 @@
 ### 1.1.2 Modular monolith
 ### 1.1.3 Microservice
 
+### 1.1.4 Upload
+
+- EC2
+- ECS
+- Elastic Beanstalk
+- App Runner
+
 ## 1.2 Stateful and stateless
 
 ## 1.3 Tightly coupled and loosely coupled components
