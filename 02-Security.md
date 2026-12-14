@@ -4,7 +4,7 @@
 ## 1.2 Protect applications using bearer tokens
 ## 1.3 Configure programmatic access to AWS
 ## 1.4 Make authenticated calls to AWS services
-## 1.5 Assume an IAM profile
+## 1.5 Assume an IAM role
 ## 1.6 Define permissions for IAM principal entities
 ## 1.7 Implement application-level authorization for granular access control
 ## 1.8 Managing authentication between services in microservices architectures
