@@ -14,6 +14,15 @@
 ## 2.4 Application stack updates in existing environments
 ## 2.5 Testing event-driven applications
 
+- AWS Lambda
+- Amazon API Gateway
+- AWS SAM
+- AWS CloudFormation
+- Amazon SQS
+- Amazon SNS
+- Amazon EventBridge
+- Amazon CloudWatch
+
 # 3. Automate deployment tests
 
 ## 3.1 Application testing events
