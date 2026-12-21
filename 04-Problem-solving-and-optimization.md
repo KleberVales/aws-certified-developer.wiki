@@ -9,14 +9,14 @@
 ## 1.7 Debug service integration issues in applications
 
 - **Amazon CloudWatch:**	Logs, metrics, dashboards, alarms, and Logs Insights.
-- AWS X-Ray:	Distributed tracing, service maps, latency, and errors.
-- AWS CloudTrail:	API activity, user actions, and AWS resource changes.
-- AWS Lambda:	Debugging function errors, execution logs, and timeouts.
-- Amazon ECS:	Container logs, task failures, and service health.
-- Amazon API Gateway:	API execution logs, access logs, and integration errors.
-- AWS CodeDeploy:	Deployment failure logs and troubleshooting.
-- AWS CloudFormation:	Stack events and resource creation failures.
-- Amazon EventBridge:	Event delivery and rule troubleshooting.
+- **AWS X-Ray:**	Distributed tracing, service maps, latency, and errors.
+- **AWS CloudTrail:**	API activity, user actions, and AWS resource changes.
+- **AWS Lambda:**	Debugging function errors, execution logs, and timeouts.
+- **Amazon ECS:**	Container logs, task failures, and service health.
+- **Amazon API Gateway:**	API execution logs, access logs, and integration errors.
+- **AWS CodeDeploy:**	Deployment failure logs and troubleshooting.
+- **AWS CloudFormation:**	Stack events and resource creation failures.
+- **Amazon EventBridge:**	Event delivery and rule troubleshooting.
 
 # 2. Instrument code for observability
 
