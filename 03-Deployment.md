@@ -52,6 +52,19 @@
 ## 4.10 Existing runtime configurations to create dynamic deployments
 ## 4.11 Configure deployment strategies for application releases
 
+- AWS CodePipeline	Orchestrate CI/CD pipelines and multiple deployment stages.
+- AWS CodeBuild	Compile code, execute tests, and generate artifacts.
+- AWS CodeDeploy	Deploy application versions and perform rollbacks.
+- AWS CodeCommit	Git-based source code repository concepts.
+- AWS CloudFormation	Deploy and update infrastructure.
+- AWS SAM	Package and deploy serverless applications.
+- AWS Lambda	Deployment packages, versions, aliases, and traffic shifting.
+- Amazon API Gateway	Stages, custom domains, and stage variables.
+- AWS AppConfig	Manage application configurations across environments.
+- AWS Secrets Manager	Manage application secrets.
+- Amazon ECS / AWS Fargate	Deploy and run containerized applications.
+- Amazon S3	Store deployment artifacts.
+
 ---
 
 .\
