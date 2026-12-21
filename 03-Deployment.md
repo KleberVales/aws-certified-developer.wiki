@@ -32,6 +32,12 @@
 ## 3.5 Manage environments across individual AWS services
 ## 3.6 Amazon Q Developer to generate automated tests
 
+- AWS Lambda	Test events, versions, and aliases.
+- Amazon API Gateway	Stages, endpoints, and deploying APIs across environments.
+- AWS SAM	Define, build, test, and deploy serverless applications.
+- AWS CloudFormation	Infrastructure as Code (IaC), stacks, and stack updates.
+- Amazon ECS	Container environments and task definitions.
+
 # 4. Deploy the code using AWS Continuous Integration and Continuous Delivery (CI/CD) services
 
 ## 4.1 Lambda deployment package options
