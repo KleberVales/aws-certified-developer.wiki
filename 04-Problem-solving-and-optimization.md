@@ -8,7 +8,7 @@
 ## 1.6 Troubleshoot deployment failures using service output logs
 ## 1.7 Debug service integration issues in applications
 
-- Amazon CloudWatch:	Logs, metrics, dashboards, alarms, and Logs Insights.
+- **Amazon CloudWatch:**	Logs, metrics, dashboards, alarms, and Logs Insights.
 - AWS X-Ray:	Distributed tracing, service maps, latency, and errors.
 - AWS CloudTrail:	API activity, user actions, and AWS resource changes.
 - AWS Lambda:	Debugging function errors, execution logs, and timeouts.
