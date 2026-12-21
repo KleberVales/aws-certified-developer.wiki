@@ -29,6 +29,14 @@
 ## 2.7 Structured logging for application events and user actions
 ## 2.8 Readiness probes and application health checks
 
+- **Amazon CloudWatch:**	Logs, custom metrics, dashboards, alarms, and monitoring.
+- **AWS X-Ray:**	Distributed tracing and service instrumentation.
+- **AWS Distro for OpenTelemetry (ADOT):**	Collect traces, metrics, and logs using OpenTelemetry.
+- **Amazon CloudWatch Application Signals**	Application performance monitoring and service health.
+- **Amazon SNS**	Send notifications when CloudWatch alarms trigger.
+- **AWS Health Checks**	Application readiness and liveness concepts, particularly with ECS and EKS.
+- **Amazon ECS / EKS**	Container health checks and readiness probes.
+
 # 3. Optimize applications using AWS services and resources
 
 ## 3.1 Define concurrency
