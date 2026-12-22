@@ -61,6 +61,15 @@
 - **AWS X-Ray**	Identify latency and performance bottlenecks.
 
 
+### security, identity, and compliance:
+
+- Amazon Cognito
+- AWS Identity and Access Management (IAM)
+- AWS Key Management Service (AWS KMS)
+- AWS Secrets Manager
+- AWS Security Token Service (AWS STS)
+- AWS WAF
+
 ### Hosting
 
 - AWS EC2
