@@ -68,9 +68,6 @@
 - AWS ECS
 - AWS Elastic Beanstalk
 - AWS App Runner
-- AWS APIs and SDKs
-- AWS Q Developer
-- AWS EventBridge
 
 ### Database
 
@@ -104,4 +101,9 @@
 
 - AWS AppConfig
 - AWS Secrets
+
+### Access
+
+- AWS APIs and SDKs
+- AWS API Gateway
 
