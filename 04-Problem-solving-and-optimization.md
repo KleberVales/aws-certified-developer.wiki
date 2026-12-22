@@ -72,8 +72,16 @@
 
 ### Database
 
-- DinamoDB
-- S3
+- Amazon Aurora
+- Amazon DynamoDB
+- Amazon ElastiCache
+- Amazon RDS
+
+### storage
+
+- Amazon Elastic Block Store (Amazon EBS)
+- Amazon Elastic File System (Amazon EFS)
+- Amazon S3
 
 ### Ifrastructure as a code
 
