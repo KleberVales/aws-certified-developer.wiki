@@ -61,13 +61,14 @@
 - AWS Security Token Service (AWS STS)
 - AWS WAF
 
-### Hosting
+### Computing
 
 - AWS EC2
 - AWS Fargate
 - AWS ECS
 - AWS Elastic Beanstalk
 - AWS App Runner
+- AWS Lambda
 
 ### Database
 
