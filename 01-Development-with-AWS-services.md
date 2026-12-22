@@ -15,6 +15,7 @@
 ## 1.13 Resilient application code for integrations with third-party services
 
 - AWS EC2
+- AWS Fargate
 - AWS ECS
 - AWS Elastic Beanstalk
 - AWS App Runner
