@@ -16,8 +16,8 @@
 
 - AWS EC2
 - AWS ECS
-- AWS Elastik beanStalt
-- AWS AppRunner
+- AWS Elastic Beanstalk
+- AWS App Runner
 - AWS APIs and SDKs
 - AWS Q Developer
 - AWS EventBridge
@@ -32,6 +32,7 @@
 ## 2.6 Tuning Lambda functions for optimal performance
 ## 2.7 Use Lambda functions to process and transform data in near real-time
 
+
 # 3. Use data stores in application development
 
 ## 3.1 High cardinality partition keys for balanced partition access
@@ -43,6 +44,10 @@
 ## 3.7 Manage data lifecycles
 ## 3.8 Data caching services
 ## 3.9 Specialized data storage based on access patterns
+
+- DinamoDB
+- S3
+
 
 ---
 
