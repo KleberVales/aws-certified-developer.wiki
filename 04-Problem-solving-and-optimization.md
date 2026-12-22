@@ -59,3 +59,21 @@
 - **Amazon DynamoDB**	Read/write capacity, partition keys, and DAX caching.
 - **Amazon EC2**	Instance types, CPU, memory, and performance optimization.
 - **AWS X-Ray**	Identify latency and performance bottlenecks.
+
+
+### Hosting
+
+- AWS EC2
+- AWS Fargate
+- AWS ECS
+- AWS Elastic Beanstalk
+- AWS App Runner
+- AWS APIs and SDKs
+- AWS Q Developer
+- AWS EventBridge
+
+### Database
+
+- DinamoDB
+- S3
+
