@@ -91,6 +91,7 @@
 ### Monitore
 
 - Amazon CloudWatch
+- AWS X-Ray
 
 ### CI/CD
 
