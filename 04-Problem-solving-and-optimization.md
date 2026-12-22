@@ -50,7 +50,10 @@
 ## 3.9 Use application logs to identify performance bottlenecks
 
 
+### Access
 
+- AWS Command Line Interface (AWS CLI)
+- AWS Systems Manager
 
 ### security, identity, and compliance:
 
