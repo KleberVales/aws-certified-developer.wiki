@@ -49,16 +49,7 @@
 ## 3.8 Analyze application performance issues
 ## 3.9 Use application logs to identify performance bottlenecks
 
-- **AWS Lambda**	Concurrency, reserved concurrency, provisioned concurrency, memory, and timeout.
-- **Amazon CloudWatch**	Performance metrics, bottlenecks, and resource utilization.
-- **Amazon ElastiCache**	In-memory caching using Redis or Memcached.
-- **Amazon CloudFront**	Content caching, cache policies, and request headers.
-- **Amazon API Gateway**	API caching and throttling.
-- **Amazon SQS**	Message batching, visibility timeout, and throughput.
-- **Amazon SNS**	Subscription filtering policies.
-- **Amazon DynamoDB**	Read/write capacity, partition keys, and DAX caching.
-- **Amazon EC2**	Instance types, CPU, memory, and performance optimization.
-- **AWS X-Ray**	Identify latency and performance bottlenecks.
+
 
 
 ### security, identity, and compliance:
