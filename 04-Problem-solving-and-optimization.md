@@ -77,3 +77,30 @@
 - DinamoDB
 - S3
 
+### Ifrastructure as a code
+
+- AWS SAM
+- AWS CloudFormation
+
+### Event driven
+
+- Amazon SQS
+- Amazon SNS
+- Amazon EventBridge
+
+### Monitore
+
+- Amazon CloudWatch
+
+### CI/CD
+
+- AWS CodeCommit
+- AWS CodeDeploy
+- AWS CodeBuild
+- AWS CodePipeline
+
+### Configuration
+
+- AWS AppConfig
+- AWS Secrets
+
