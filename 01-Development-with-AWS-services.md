@@ -14,6 +14,14 @@
 ## 1.12 Amazon EventBridge
 ## 1.13 Resilient application code for integrations with third-party services
 
+- AWS EC2
+- AWS ECS
+- AWS Elastik beanStalt
+- AWS AppRunner
+- AWS APIs and SDKs
+- AWS Q Developer
+- AWS EventBridge
+
 # 2. Develop code for AWS Lambda
 
 ## 2.1 Accessing private resources in VPCs using Lambda code
