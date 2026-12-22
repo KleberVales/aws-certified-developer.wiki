@@ -102,8 +102,12 @@
 - AWS AppConfig
 - AWS Secrets
 
-### Access
+### Networks and content delivery
 
 - AWS APIs and SDKs
-- AWS API Gateway
+- Amazon API Gateway
+- Amazon CloudFront
+- Elastic Load Balancing
+- Amazon Route 53
+- Amazon VPC
 
