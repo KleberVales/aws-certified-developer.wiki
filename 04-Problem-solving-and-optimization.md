@@ -72,6 +72,9 @@
 - AWS Elastic Beanstalk
 - AWS App Runner
 - AWS Lambda
+- Amazon Elastic Container Registry (Amazon ECR)
+- Amazon Elastic Container Service (Amazon ECS)
+- Amazon Elastic Kubernetes Service (Amazon EKS)
 
 ### Database
 
@@ -85,6 +88,7 @@
 - Amazon Elastic Block Store (Amazon EBS)
 - Amazon Elastic File System (Amazon EFS)
 - Amazon S3
+- Amazon Athena
 
 ### Ifrastructure as a code
 
@@ -96,18 +100,20 @@
 - Amazon SQS
 - Amazon SNS
 - Amazon EventBridge
+- Amazon Kinesis
 
 ### Monitore
 
 - Amazon CloudWatch
 - AWS X-Ray
+- Amazon OpenSearch Service
 
 ### CI/CD
 
 - AWS CodeCommit
+- AWS CodePipeline
 - AWS CodeDeploy
 - AWS CodeBuild
-- AWS CodePipeline
 
 ### Configuration
 
