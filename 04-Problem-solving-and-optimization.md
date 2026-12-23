@@ -8,16 +8,6 @@
 ## 1.6 Troubleshoot deployment failures using service output logs
 ## 1.7 Debug service integration issues in applications
 
-- **Amazon CloudWatch:**	Logs, metrics, dashboards, alarms, and Logs Insights.
-- **AWS X-Ray:**	Distributed tracing, service maps, latency, and errors.
-- **AWS CloudTrail:**	API activity, user actions, and AWS resource changes.
-- **AWS Lambda:**	Debugging function errors, execution logs, and timeouts.
-- **Amazon ECS:**	Container logs, task failures, and service health.
-- **Amazon API Gateway:**	API execution logs, access logs, and integration errors.
-- **AWS CodeDeploy:**	Deployment failure logs and troubleshooting.
-- **AWS CloudFormation:**	Stack events and resource creation failures.
-- **Amazon EventBridge:**	Event delivery and rule troubleshooting.
-
 # 2. Instrument code for observability
 
 ## 2.1 Differences between logging, monitoring, and observability
@@ -28,14 +18,6 @@
 ## 2.6 Tracking using AWS tools and services
 ## 2.7 Structured logging for application events and user actions
 ## 2.8 Readiness probes and application health checks
-
-- **Amazon CloudWatch:**	Logs, custom metrics, dashboards, alarms, and monitoring.
-- **AWS X-Ray:**	Distributed tracing and service instrumentation.
-- **AWS Distro for OpenTelemetry (ADOT):**	Collect traces, metrics, and logs using OpenTelemetry.
-- **Amazon CloudWatch Application Signals**	Application performance monitoring and service health.
-- **Amazon SNS**	Send notifications when CloudWatch alarms trigger.
-- **AWS Health Checks**	Application readiness and liveness concepts, particularly with ECS and EKS.
-- **Amazon ECS / EKS**	Container health checks and readiness probes.
 
 # 3. Optimize applications using AWS services and resources
 
