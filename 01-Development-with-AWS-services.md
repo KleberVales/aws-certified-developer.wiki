@@ -14,6 +14,14 @@
 ## 1.12 Amazon EventBridge
 ## 1.13 Resilient application code for integrations with third-party services
 
+## Related services
+
+- Amazon EventBridge
+- Amazon SQS e Amazon SNS
+- AWS Step Functions
+- Amazon Kinesis
+- Amazon API Gateway e AWS AppSync
+
 # 2. Develop code for AWS Lambda
 
 ## 2.1 Accessing private resources in VPCs using Lambda code
