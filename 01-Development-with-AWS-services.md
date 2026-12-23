@@ -32,6 +32,14 @@
 ## 2.6 Tuning Lambda functions for optimal performance
 ## 2.7 Use Lambda functions to process and transform data in near real-time
 
+## Related services
+
+- AWS Lambda
+- Amazon VPC
+- AWS AppConfig e AWS Systems Manager
+- AWS Secrets Manager e AWS KMS
+- Amazon Kinesis
+
 
 # 3. Use data stores in application development
 
@@ -44,5 +52,11 @@
 ## 3.7 Manage data lifecycles
 ## 3.8 Data caching services
 ## 3.9 Specialized data storage based on access patterns
+
+
+- Amazon DynamoDB
+- Amazon ElastiCache
+- Amazon S3
+- Amazon RDS e Amazon Aurora
 
 
